@@ -1,0 +1,46 @@
+(defpackage :lists-server.commands
+  (:use :cl)
+  (:local-nicknames (:ls :lists-server)))
+
+(defparameter *commands* nil)
+
+(defun add-command (command fn)
+  (setf *commands* (append *commands* (list (cons command fn)))))
+
+(add-command
+ nil
+ (lambda (args)
+   (declare (ignore args))
+   (format t "Specify a command.")))
+
+(add-command
+ "serve"
+ (lambda (args)
+   (declare (ignore args))
+   (lists-server::start-server)))
+
+(add-command
+ "validate-challenge-suffix"
+ (lambda (args)
+   (destructuring-bind (c &optional list-id suffix) args
+     (declare (ignore c))
+     (if (not (and list-id suffix))
+	 (format *error-output* "Missing list-id and suffix.")
+	 (if (lists-server::challenge-response-suffix-valid-p list-id suffix)
+	     (format t "Valid.")
+	     (format t "Not valid."))))))
+
+(defun dispatch (args)
+  (let* ((command (car args))
+	 (slot (assoc command *commands* :test #'equalp)))
+    (if slot
+	(funcall (cdr slot) args)
+	(format *error-output* "Command not found: ~a~%" command))))
+
+(defun main (args)
+  (let ((exe (car args))
+	(command-and-args (cdr args)))
+    (declare (ignore exe))
+    (dispatch command-and-args)))
+
+(main sb-ext:*posix-argv*)

@@ -1,0 +1,16 @@
+(load (merge-pathnames #p"quicklisp/setup.lisp"
+                        (user-homedir-pathname)))
+(let ((*standard-output* (make-broadcast-stream)))
+  (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
+(load "package.lisp")
+(load "utils.lisp")
+(load "http.lisp")
+(load "request-handler.lisp")
+(load "verhoeff.lisp")
+(load "handle-get-list.lisp")
+(load "server-queue.lisp")
+(load "commands.lisp")
+
+(ql:quickload :slynk)
+(slynk:create-server :port 4005 :dont-close t)
+(format t "Slynk server started.~%")
