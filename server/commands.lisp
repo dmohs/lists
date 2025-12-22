@@ -30,6 +30,20 @@
 	     (format t "Valid.")
 	     (format t "Not valid."))))))
 
+(add-command
+ "compute-pow"
+ (lambda (args)
+   (destructuring-bind (c &optional list-id) args
+     (declare (ignore c))
+     (if (not list-id)
+	 (format *error-output* "Missing list-id.~%")
+	 (let ((iterations (lists-server::compute-pow list-id)))
+	   (if iterations
+	       (format t "Proof of work iterations: ~a~%" iterations)
+	       (format t "No solution found.~%")))))))
+
+   
+
 (defun dispatch (args)
   (let* ((command (car args))
 	 (slot (assoc command *commands* :test #'equalp)))
