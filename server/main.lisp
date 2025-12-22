@@ -11,6 +11,6 @@
 (load "server-queue.lisp")
 (load "commands.lisp")
 
-(ql:quickload :slynk)
-(slynk:create-server :port 4005 :dont-close t)
-(format t "Slynk server started.~%")
+;(ql:quickload :slynk)
+;(slynk:create-server :port 4005 :dont-close t)
+;(format t "Slynk server started.~%")
