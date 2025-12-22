@@ -41,6 +41,10 @@
      (multiple-value-bind (client client-address) (socket-accept socket)
        (enqueue-capair (cons client client-address))))))
 
+(defun start-server-thread (&key (port 8080))
+  (sb-thread:make-thread (lambda () (start-server :port port))
+			 :name "server"))
+
 (defun fatal-error-handler (condition hook)
   (declare (ignore hook))
   (format *error-output* "~&Unhandled error: ~a~%" condition)
