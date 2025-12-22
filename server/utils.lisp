@@ -5,6 +5,11 @@
      (when ,var
        ,@body)))
 
+(defmacro if-let ((var expr) &body body)
+  `(let ((,var ,expr))
+     (if ,var
+       ,@body)))
+
 (defmacro -> (x &rest forms)
   (reduce
    (lambda (acc form)
