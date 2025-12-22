@@ -1,0 +1,3 @@
+#!/usr/bin/fish
+toolbox run rlwrap sbcl --noinform --quit \
+  --load main.lisp --eval '(lists-server.commands::main)' $argv

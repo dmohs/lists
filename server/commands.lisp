@@ -1,6 +1,7 @@
 (defpackage :lists-server.commands
   (:use :cl)
   (:local-nicknames (:ls :lists-server)))
+(in-package :lists-server.commands)
 
 (defparameter *commands* nil)
 
@@ -37,12 +38,10 @@
      (declare (ignore c))
      (if (not list-id)
 	 (format *error-output* "Missing list-id.~%")
-	 (let ((iterations (lists-server::compute-pow list-id)))
+	 (let ((iterations (ls::compute-pow list-id)))
 	   (if iterations
 	       (format t "Proof of work iterations: ~a~%" iterations)
 	       (format t "No solution found.~%")))))))
-
-   
 
 (defun dispatch (args)
   (let* ((command (car args))
@@ -51,10 +50,8 @@
 	(funcall (cdr slot) args)
 	(format *error-output* "Command not found: ~a~%" command))))
 
-(defun main (args)
-  (let ((exe (car args))
-	(command-and-args (cdr args)))
+(defun main ()
+  (let ((exe (car sb-ext:*posix-argv*))
+	(command-and-args (cdr sb-ext:*posix-argv*)))
     (declare (ignore exe))
     (dispatch command-and-args)))
-
-(main sb-ext:*posix-argv*)
