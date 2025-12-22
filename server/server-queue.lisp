@@ -44,21 +44,3 @@
 (defun start-server-thread (&key (port 8080))
   (sb-thread:make-thread (lambda () (start-server :port port))
 			 :name "server"))
-
-(defun fatal-error-handler (condition hook)
-  (declare (ignore hook))
-  (format *error-output* "~&Unhandled error: ~a~%" condition)
-  (sb-debug:print-backtrace :stream *error-output*)
-  (finish-output *error-output*)
-  (sb-ext:exit :code 1))
-
-(defun sigint-handler (sig info context)
-  (declare (ignore info context))
-  (format *error-output* "~&SIGINT (~a) received, exiting...~%" sig)
-  (finish-output *error-output*)
-  (sb-ext:exit :code 130))
-
-(setf sb-ext:*invoke-debugger-hook* #'fatal-error-handler)
-(sb-sys:enable-interrupt sb-unix:sigint #'sigint-handler)
-
-;; (lists-server:start-server :port 8080)

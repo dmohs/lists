@@ -2,6 +2,7 @@
                         (user-homedir-pathname)))
 (let ((*standard-output* (make-broadcast-stream)))
   (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
+
 (load "package.lisp")
 (load "utils.lisp")
 (load "http.lisp")
@@ -14,3 +15,27 @@
 ;(ql:quickload :slynk)
 ;(slynk:create-server :port 4005 :dont-close t)
 ;(format t "Slynk server started.~%")
+
+;; For convenient use in the REPL
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (when (find-package :cl-user)
+    (add-package-local-nickname :lsc :lists-server.commands :cl-user)))
+
+(defun fatal-error-handler (condition hook)
+  (declare (ignore hook))
+  (format *error-output* "~&Unhandled error: ~a~%" condition)
+  (sb-debug:print-backtrace :stream *error-output*)
+  (finish-output *error-output*)
+  (sb-ext:exit :code 1))
+
+;; Uncomment to quit on error:
+;; (setf sb-ext:*invoke-debugger-hook* #'fatal-error-handler)
+
+(defun sigint-handler (sig info context)
+  (declare (ignore info context))
+  (format *error-output* "~&SIGINT (~a) received, exiting...~%" sig)
+  (finish-output *error-output*)
+  (sb-ext:exit :code 130))
+
+;; Uncomment to quit on Ctrl-c
+;; (sb-sys:enable-interrupt sb-unix:sigint #'sigint-handler)

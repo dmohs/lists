@@ -1,6 +1,7 @@
 (defpackage :lists-server.commands
   (:use :cl)
-  (:local-nicknames (:ls :lists-server)))
+  (:local-nicknames (:ls :lists-server))
+  (:export main))
 (in-package :lists-server.commands)
 
 (defparameter *commands* nil)
