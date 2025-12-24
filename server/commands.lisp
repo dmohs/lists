@@ -24,7 +24,7 @@
  :serve
  (lambda (args)
    (declare (ignore args))
-   (lists-server::start-server)))
+   (lists-server::start-server-thread)))
 
 (add-command
  :validate-challenge-suffix
