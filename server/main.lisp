@@ -3,8 +3,8 @@
 (let ((*standard-output* (make-broadcast-stream)))
   (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
 
-(load "package.lisp")
 (load "utils.lisp")
+(load "package.lisp")
 (load "http.lisp")
 (load "request-handler.lisp")
 (load "verhoeff.lisp")
@@ -20,6 +20,14 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (when (find-package :cl-user)
     (add-package-local-nickname :lsc :lists-server.commands :cl-user)))
+
+(defun read-dispatch (stream subchar arg)
+  (declare (ignore subchar arg))
+  (let ((args (read-delimited-list #\; stream t)))
+    `(lists-server.commands:dispatch
+      ',(mapcar (lambda (s) (string s)) args))))
+
+(set-dispatch-macro-character #\# #\d #'read-dispatch)
 
 (defun fatal-error-handler (condition hook)
   (declare (ignore hook))
@@ -39,3 +47,13 @@
 
 ;; Uncomment to quit on Ctrl-c
 ;; (sb-sys:enable-interrupt sb-unix:sigint #'sigint-handler)
+
+#+(or) (setf *debugger-hook*
+      (lambda (c h)
+        (declare (ignore c h))
+        (invoke-restart 'abort)))
+(setf *debugger-hook*
+      (lambda (condition hook)
+        (declare (ignore hook))
+        (princ condition)
+        (invoke-restart 'abort)))

@@ -27,7 +27,7 @@
 
 (defun parse-request-line (line)
   (destructuring-bind (method path version)
-      (split-on-space line)
+      (string-split line :split-ch #\Space)
     (values (intern (string-upcase method) :keyword) path version)))
 
 (defun handle-request (stream)

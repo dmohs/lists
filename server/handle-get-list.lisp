@@ -16,12 +16,6 @@
           (subseq s 15 19)
           (subseq s 20 24))))
 
-(defun sha256-hex (string)
-  (ironclad:byte-array-to-hex-string
-   (ironclad:digest-sequence
-    :sha256
-    (trivial-utf-8:string-to-utf-8-bytes string))))
-
 (defun yyyy-mm-dd-hh (&optional (hour-offset 0))
   (multiple-value-bind (sec min hour day month year)
       (decode-universal-time (+ (get-universal-time) (* hour-offset 3600)))
@@ -29,65 +23,23 @@
     (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d" year month day hour)))
 
 (defun create-challenge (list-id &optional (hour-offset 0))
-  (subseq (sha256-hex (concatenate 'string *secret* list-id (yyyy-mm-dd-hh hour-offset)))
+  (subseq (sha256-hex (string-concat *secret* list-id
+                                     (yyyy-mm-dd-hh hour-offset)))
 	  0 16))
 
 (defun string-matches-difficulty-p (s)
-  (format t "smdp: ~a~%" s)
-  (string= (subseq s 0 *difficulty*) (make-string *difficulty* :initial-element #\0)))
+  ;; (format t "smdp: ~a~%" s)
+  (string= (subseq s 0 *difficulty*)
+           (make-string *difficulty* :initial-element #\0)))
 
 (defun challenge-response-suffix-valid-p (list-id suffix)
   (or (string-matches-difficulty-p
-       (sha256-hex (concatenate 'string (create-challenge list-id) suffix)))
+       (sha256-hex (string-concat (create-challenge list-id) suffix)))
       (string-matches-difficulty-p
-       (sha256-hex (concatenate 'string (create-challenge list-id 1) suffix)))))
-
-(defun read-file (pathname &key (external-format :utf-8))
-  (with-open-file (in pathname
-		      :direction :input
-		      :element-type 'character
-                      :external-format external-format)
-    (let ((size (file-length in)))
-      (if size
-          (let ((str (make-string size)))
-            (read-sequence str in)
-            str)
-          (with-output-to-string (out)
-            (loop for line = (read-line in nil nil)
-                  while line
-                  do (write-line line out)))))))
-
-(defun string-split (string &key (split-ch #\Newline)
-			      (keep-empty-lines nil)
-			      limit)
-  (let ((lines '())
-        (start 0)
-        (len (length string))
-        (count 0))
-    (labels ((emit (end)
-               (let ((line (subseq string start end)))
-                 (when (or keep-empty-lines
-                           (> (length line) 0))
-                   (push line lines)
-                   (incf count)))))
-      (loop for i from 0 below len
-            for ch = (char string i)
-            do (when (char= ch split-ch)
-                 (if (and limit (>= count (1- limit)))
-                     (progn
-                       (emit len)
-                       (setf start len)
-                       (return))
-                     (progn
-                       (emit i)
-                       (setf start (1+ i))))))
-      (when (< start len)
-        (emit len))
-      (nreverse lines))))
+       (sha256-hex (string-concat (create-challenge list-id 1) suffix)))))
 
 (defun read-list (list-id)
-  (when-let (list-str (read-file
-			(concatenate 'string "data/" list-id ".txt")))
+  (when-let (list-str (read-file (string-concat "data/" list-id ".txt")))
       (let ((lines (string-split list-str)))
 	(mapcar #'(lambda (line) (string-split line :split-ch #\Space))
 		lines))))
@@ -142,6 +94,6 @@
   (let ((challenge (create-challenge list-id 1)))
     (dotimes (i 1000)
       (when (string-matches-difficulty-p
-	     (sha256-hex (concatenate 'string challenge (princ-to-string i))))
-	(return-from compute-pow i)))
+	     (sha256-hex (string-concat challenge (princ-to-string (1+ i)))))
+	(return-from compute-pow (1+ i))))
     nil))

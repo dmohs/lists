@@ -1,4 +1,15 @@
-(in-package :lists-server)
+(defpackage :lists-server.utils
+  (:use :cl)
+  ;; (:local-nicknames (:ls :lists-server))
+  (:export string->keyword when-let if-let -> ->!
+           string-split string-join string-ends-with-p
+           string-contains-at-p string-concat
+           read-file write-str write-ch finish-stream
+           sha256-hex))
+(in-package :lists-server.utils)
+
+(defun string->keyword (s)
+  (intern (string-upcase s) :keyword))
 
 (defmacro when-let ((var expr) &body body)
   `(let ((,var ,expr))
@@ -28,15 +39,33 @@
                forms)
      ,x))
 
-(defun split-on-space (line)
-  (let ((result '())
-        (start 0))
-    (loop for i from 0 to (length line)
-          when (or (= i (length line))
-                   (char= (char line i) #\Space))
-            do (push (subseq line start i) result)
-               (setf start (1+ i)))
-    (nreverse result)))
+(defun string-split (string &key (split-ch #\Newline)
+			      (keep-empty-lines nil)
+			      limit)
+  (let ((lines '())
+        (start 0)
+        (len (length string))
+        (count 0))
+    (labels ((emit (end)
+               (let ((line (subseq string start end)))
+                 (when (or keep-empty-lines
+                           (> (length line) 0))
+                   (push line lines)
+                   (incf count)))))
+      (loop for i from 0 below len
+            for ch = (char string i)
+            do (when (char= ch split-ch)
+                 (if (and limit (>= count (1- limit)))
+                     (progn
+                       (emit len)
+                       (setf start len)
+                       (return))
+                     (progn
+                       (emit i)
+                       (setf start (1+ i))))))
+      (when (< start len)
+        (emit len))
+      (nreverse lines))))
 
 (defun string-join (strings &optional (separator ""))
   (with-output-to-string (out)
@@ -56,6 +85,26 @@
 (defun string-contains-at-p (string index what)
   (string= string what :start1 index :end1 (+ index (length what))))
 
+(defun string-concat (&rest strings)
+  (with-output-to-string (s)
+    (dolist (str strings)
+      (write-string str s))))
+
+(defun read-file (pathname &key (external-format :utf-8))
+  (with-open-file (in pathname
+		      :direction :input
+		      :element-type 'character
+                      :external-format external-format)
+    (let ((size (file-length in)))
+      (if size
+          (let ((str (make-string size)))
+            (read-sequence str in)
+            str)
+          (with-output-to-string (out)
+            (loop for line = (read-line in nil nil)
+                  while line
+                  do (write-line line out)))))))
+
 (defun write-str (stream str)
   (write-string str stream)
   stream)
@@ -67,3 +116,9 @@
 (defun finish-stream (stream)
   (finish-output stream)
   stream)
+
+(defun sha256-hex (string)
+  (ironclad:byte-array-to-hex-string
+   (ironclad:digest-sequence
+    :sha256
+    (trivial-utf-8:string-to-utf-8-bytes string))))

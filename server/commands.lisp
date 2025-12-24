@@ -1,7 +1,7 @@
 (defpackage :lists-server.commands
-  (:use :cl)
+  (:use :cl :lists-server.utils)
   (:local-nicknames (:ls :lists-server))
-  (:export main))
+  (:export dispatch main))
 (in-package :lists-server.commands)
 
 (defparameter *commands* nil)
@@ -16,13 +16,18 @@
    (format t "Specify a command.")))
 
 (add-command
- "serve"
+ :echo
+ (lambda (args)
+   (format t "Heard: ~a~%" args)))
+
+(add-command
+ :serve
  (lambda (args)
    (declare (ignore args))
    (lists-server::start-server)))
 
 (add-command
- "validate-challenge-suffix"
+ :validate-challenge-suffix
  (lambda (args)
    (destructuring-bind (c &optional list-id suffix) args
      (declare (ignore c))
@@ -33,7 +38,7 @@
 	     (format t "Not valid."))))))
 
 (add-command
- "compute-pow"
+ :compute-pow
  (lambda (args)
    (destructuring-bind (c &optional list-id) args
      (declare (ignore c))
@@ -46,7 +51,8 @@
 
 (defun dispatch (args)
   (let* ((command (car args))
-	 (slot (assoc command *commands* :test #'equalp)))
+         (kw (string->keyword command))
+	 (slot (assoc kw *commands*)))
     (if slot
 	(funcall (cdr slot) args)
 	(format *error-output* "Command not found: ~a~%" command))))

@@ -1,2 +1,2 @@
 (defpackage :lists-server
-  (:use :cl :sb-bsd-sockets))
+  (:use :cl :sb-bsd-sockets :lists-server.utils))
