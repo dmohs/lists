@@ -1,12 +1,21 @@
 (defpackage :lists-server.utils
   (:use :cl)
   ;; (:local-nicknames (:ls :lists-server))
-  (:export string->keyword when-let if-let -> ->!
+  (:export rfc3339dt
+           string->keyword when-let if-let -> ->!
            string-split string-join string-ends-with-p
            string-contains-at-p string-concat
            read-file write-str write-ch finish-stream
            sha256-hex))
 (in-package :lists-server.utils)
+
+(defun rfc3339dt (&optional (offset-seconds 0))
+  (let ((epoch-seconds (+ offset-seconds (get-universal-time))))
+    (multiple-value-bind (sec min hour date month year day daylight-p zone)
+        (decode-universal-time epoch-seconds 0)
+      (declare (ignore day daylight-p zone))
+      (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0dz"
+              year month date hour min sec))))
 
 (defun string->keyword (s)
   (intern (string-upcase s) :keyword))

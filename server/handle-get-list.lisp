@@ -16,15 +16,12 @@
           (subseq s 15 19)
           (subseq s 20 24))))
 
-(defun yyyy-mm-dd-hh (&optional (hour-offset 0))
-  (multiple-value-bind (sec min hour day month year)
-      (decode-universal-time (+ (get-universal-time) (* hour-offset 3600)))
-    (declare (ignore sec min))
-    (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d" year month day hour)))
-
+(defun hour-str (&optional (offset-seconds 0))
+  (subseq (rfc3339dt offset-seconds) 0 13))
+  
 (defun create-challenge (list-id &optional (hour-offset 0))
   (subseq (sha256-hex (string-concat *secret* list-id
-                                     (yyyy-mm-dd-hh hour-offset)))
+                                     (hour-str (* hour-offset 3600))))
 	  0 16))
 
 (defun string-matches-difficulty-p (s)
@@ -88,6 +85,7 @@
 	  (if (char= (char relpath %list-id-length) #\/)
 	      (handle-list-id-leaves method path headers stream list-id)
 	      (finish-404-not-found stream)))))))
+
 (add-handler #'handle-list-id-endpoints)
 
 (defun compute-pow (list-id)
