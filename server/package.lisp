@@ -1,2 +1,3 @@
 (defpackage :lists-server
-  (:use :cl :sb-bsd-sockets :lists-server.utils))
+  (:use :cl :sb-bsd-sockets :lists-server.utils)
+  (:local-nicknames (:verhoeff :lists-server.verhoeff)))

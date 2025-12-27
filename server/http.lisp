@@ -12,6 +12,9 @@
 (defun respond-200-ok (stream)
   (http-respond stream 200 "OK"))
 
+(defun respond-201-created (stream)
+  (http-respond stream 201 "Created"))
+
 (defun respond-400-bad-request (stream)
   (http-respond stream 400 "Bad Request"))
 
@@ -38,6 +41,33 @@
 
 (defun h-end (stream)
   (write-str stream (format nil "~%")))
+
+(defun finish-http-stream (stream &key (status #'respond-200-ok)
+                                    body encoding)
+  (let ((body (case encoding
+                (:json (json:encode-json-to-string body))
+                (:lisp (with-output-to-string (s) (pprint body s)))
+                (t body))))
+    (flet ((finish-status (s) (funcall status s))
+           (maybe-content-type (s)
+             (when body
+               (case encoding
+                 (:json (h-text/javascript s))
+                 (:lisp (h-text/plain s))
+                 (t (h-text/plain s)))))
+           (maybe-content-length (s)
+             (when body
+               (h-content-length s (length body))))
+           (maybe-write-body (s)
+             (when body
+               (write-str s body))))
+      (->! stream respond-200-ok
+           maybe-content-type
+           maybe-content-length
+           h-close
+           h-end
+           maybe-write-body
+           finish-output))))
 
 (defun finish-200-text (stream body)
   (->! stream respond-200-ok
@@ -68,6 +98,12 @@
 	 h-end
 	 (write-str edn)
 	 finish-output)))
+
+(defun finish-201-created (stream)
+  (->! stream respond-201-created
+       h-close
+       h-end
+       finish-output))
 
 (defun finish-400-bad-request (stream message)
   (->! stream respond-400-bad-request

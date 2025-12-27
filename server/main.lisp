@@ -4,10 +4,10 @@
   (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
 
 (load "utils.lisp")
+(load "verhoeff.lisp")
 (load "package.lisp")
 (load "http.lisp")
 (load "request-handler.lisp")
-(load "verhoeff.lisp")
 (load "handle-get-list.lisp")
 (load "server-queue.lisp")
 (load "commands.lisp")

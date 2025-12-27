@@ -6,7 +6,8 @@
            string-split string-join string-ends-with-p
            string-contains-at-p string-concat
            read-file write-str write-ch finish-stream
-           sha256-hex))
+           sha256-hex
+           parse-groups))
 (in-package :lists-server.utils)
 
 (defun rfc3339dt (&optional (offset-seconds 0))
@@ -131,3 +132,20 @@
    (ironclad:digest-sequence
     :sha256
     (trivial-utf-8:string-to-utf-8-bytes string))))
+
+(defun parse-groups (s group-count group-size sep valid-char-p)
+  (let* ((total-length (+ (* group-count group-size)
+                           (1- group-count))))
+    (when (>= (length s) total-length)
+      (loop
+        for i below total-length
+        for c = (char s i)
+        for pos-in-group = (mod i (1+ group-size))
+        always (if (= pos-in-group group-size)
+                   (char= c sep)
+                   (funcall valid-char-p c)))
+      (loop
+        for g from 0 below group-count
+        collect (subseq s
+                        (* g (1+ group-size))
+                        (+ (* g (1+ group-size)) group-size))))))

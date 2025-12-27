@@ -1,8 +1,8 @@
 (in-package :lists-server)
 
-(defparameter *queue* '())
-(defparameter *queue-lock* (sb-thread:make-mutex :name "queue-lock"))
-(defparameter *queue-wq* (sb-thread:make-waitqueue :name "queue-waitqueue"))
+(defvar *queue* '())
+(defvar *queue-lock* (sb-thread:make-mutex :name "queue-lock"))
+(defvar *queue-wq* (sb-thread:make-waitqueue :name "queue-waitqueue"))
 
 (defun enqueue-capair (capair)
   (sb-thread:with-mutex (*queue-lock*)

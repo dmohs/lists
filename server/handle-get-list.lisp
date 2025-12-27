@@ -4,18 +4,6 @@
 (defparameter *secret* "notasecret")
 (defparameter *difficulty* 1)
 
-(defun parse-dddd-dddd-dddd-dddd-dddd (s)
-  (when (and (>= (length s) %list-id-length)
-             (loop for i below %list-id-length
-                   for c = (char s i)
-                   always (or (digit-char-p c)
-                              (member i '(4 9 14 19)))))
-    (list (subseq s 0 4)
-          (subseq s 5 9)
-          (subseq s 10 14)
-          (subseq s 15 19)
-          (subseq s 20 24))))
-
 (defun hour-str (&optional (offset-seconds 0))
   (subseq (rfc3339dt offset-seconds) 0 13))
   
@@ -43,10 +31,10 @@
 
 (defun handle-get-list (method path headers stream list-id)
   (declare (ignore path))
+  ;; (format t "headers: ~a~%" headers)
   (if (eq :get method)
-      (if (verhoeff-valid-p list-id)
+      (if (verhoeff:valid-p list-id)
 	  (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
-	    (format t "headers: ~a~%pow: ~a~%" headers pow)
 	    (if (not pow)
 		(finish-401-unauthorized stream "Missing PoW header.")
 		(if (challenge-response-suffix-valid-p list-id pow)
@@ -54,7 +42,7 @@
 		      (finish-200-json stream list)
 		      (finish-404-not-found stream))
 		    (finish-401-unauthorized stream))))
-	  (let ((check-digit (verhoeff-check-digit
+	  (let ((check-digit (verhoeff:check-digit
 			      (subseq list-id 0 (1- (length list-id))))))
 	    (finish-400-bad-request
 	     stream
@@ -65,20 +53,49 @@
 (defun handle-get-list-challenge (method path headers stream list-id)
   (declare (ignore headers))
   (if (eq :get method)
-      (funcall (if (string-ends-with-p path ".lisp") #'finish-200-lisp #'finish-200-json)
+      (funcall (if (string-ends-with-p path ".lisp")
+                   #'finish-200-lisp
+                   #'finish-200-json)
 	       stream
 	       `((:challenge . ,(create-challenge list-id 1))
 		 (:difficulty . ,*difficulty*)))
       (finish-405-method-not-allowed stream)))
 
+(defun handle-post-list-changes (method path headers stream list-id)
+  (declare (ignore path headers list-id))
+  (if (eq :post method)
+      (finish-http-stream stream
+                          :status #'respond-201-created
+                          :body #(("A" "Tomatoes")
+                                  ("M" "Butter" "O" 0.05)
+                                  ("M" "Butter" "C")
+                                  ("D" "Sugar"))
+                          :encoding :json)
+      (finish-405-method-not-allowed stream)))
+
+(defun handle-create-diff (method path headers stream list-id)
+  (declare (ignore path headers list-id))
+  (if (eq :post method)
+      (finish-http-stream stream
+                          :status #'respond-201-created
+                          :body #()
+                          :encoding :json)
+      (finish-405-method-not-allowed stream)))
+
 (defun handle-list-id-leaves (method path headers stream list-id)
-  (if (string-contains-at-p path (1+ %list-id-length) "/challenge")
-      (handle-get-list-challenge method path headers stream list-id)
-      (finish-404-not-found stream)))
+  (let ((subpath (subseq path (1+ %list-id-length))))
+    (cond
+      ((equal subpath "/challenge")
+       (handle-get-list-challenge method path headers stream list-id))
+      ((equal subpath "/changes")
+       (handle-post-list-changes method path headers stream list-id))
+      ((equal subpath "/diff")
+       (handle-create-diff method path headers stream list-id))
+      (t (finish-404-not-found stream)))))
 
 (defun handle-list-id-endpoints (method path headers stream)
   (let ((relpath (subseq path 1)))
-    (when-let (groups (parse-dddd-dddd-dddd-dddd-dddd relpath))
+    (when-let (groups (parse-groups relpath 5 4 #\- #'digit-char-p))
       (let ((list-id (string-join groups "-")))
 	(if (= %list-id-length (length relpath))
 	  (handle-get-list method path headers stream list-id)

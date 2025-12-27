@@ -1,4 +1,7 @@
-(in-package :lists-server)
+(defpackage :lists-server.verhoeff
+  (:use :cl)
+  (:export check-digit valid-p))
+(in-package :lists-server.verhoeff)
 
 ;;; Verhoeff algorithm (base-10)
 ;;; Chat-GPT-generated 2025-12-19
@@ -45,12 +48,12 @@
 	do (setf c (aref (aref *verhoeff-d* c) (aref perm digit)))
         finally (return c)))
 
-(defun verhoeff-check-digit (string)
+(defun check-digit (string)
   "Return the Verhoeff check digit (0–9) for STRING."
   (aref *verhoeff-inv*
         (%verhoeff-fold (%digits-reversed string) 1)))
 
-(defun verhoeff-valid-p (string)
+(defun valid-p (string)
   "Return true if STRING (including check digit) is Verhoeff-valid.
    1111-2222-3333-4444-5555 is valid. 0000-1111-2222-3333-4446 is valid."
   (zerop
