@@ -43,15 +43,17 @@
   (write-str stream (format nil "~%")))
 
 (defun finish-http-stream (stream &key (status #'respond-200-ok)
-                                    body encoding)
-  (let ((body (case encoding
+                                    body encode)
+  (let ((body (case encode
                 (:json (json:encode-json-to-string body))
-                (:lisp (with-output-to-string (s) (pprint body s)))
+                (:lisp (with-output-to-string (s)
+                         (pprint body s)
+                         (write-char #\Newline s)))
                 (t body))))
     (flet ((finish-status (s) (funcall status s))
            (maybe-content-type (s)
              (when body
-               (case encoding
+               (case encode
                  (:json (h-text/javascript s))
                  (:lisp (h-text/plain s))
                  (t (h-text/plain s)))))

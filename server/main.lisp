@@ -3,11 +3,13 @@
 (let ((*standard-output* (make-broadcast-stream)))
   (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
 
+(load "data.lisp")
 (load "utils.lisp")
 (load "verhoeff.lisp")
 (load "package.lisp")
 (load "http.lisp")
 (load "request-handler.lisp")
+(load "challenge.lisp")
 (load "handle-get-list.lisp")
 (load "server-queue.lisp")
 (load "commands.lisp")
@@ -48,10 +50,12 @@
 ;; Uncomment to quit on Ctrl-c
 ;; (sb-sys:enable-interrupt sb-unix:sigint #'sigint-handler)
 
-#+(or) (setf *debugger-hook*
+#+(or)
+(setf *debugger-hook*
       (lambda (c h)
         (declare (ignore c h))
         (invoke-restart 'abort)))
+#+(or)
 (setf *debugger-hook*
       (lambda (condition hook)
         (declare (ignore hook))
