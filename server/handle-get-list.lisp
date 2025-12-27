@@ -1,8 +1,17 @@
 (in-package :lists-server)
 
-(defparameter %list-id-length 24)
+(defparameter *list-groups* '(5 4)) ; n groups of m digits each
+(defparameter *group-sep* #\-)
 (defparameter *secret* "notasecret")
 (defparameter *difficulty* 1)
+
+(defun sep-count ()
+  (1- (car *list-groups*)))
+
+(defun list-id-length ()
+  (let ((n (car *list-groups*))
+        (m (cadr *list-groups*)))
+    (+ (* m n) (sep-count))))
 
 (defun hour-str (&optional (offset-seconds 0))
   (subseq (rfc3339dt offset-seconds) 0 13))
@@ -83,7 +92,7 @@
       (finish-405-method-not-allowed stream)))
 
 (defun handle-list-id-leaves (method path headers stream list-id)
-  (let ((subpath (subseq path (1+ %list-id-length))))
+  (let ((subpath (subseq path (1+ (list-id-length)))))
     (cond
       ((equal subpath "/challenge")
        (handle-get-list-challenge method path headers stream list-id))
@@ -95,11 +104,14 @@
 
 (defun handle-list-id-endpoints (method path headers stream)
   (let ((relpath (subseq path 1)))
-    (when-let (groups (parse-groups relpath 5 4 #\- #'digit-char-p))
+    (when-let (groups
+               (parse-groups
+                relpath (car *list-groups*) (cadr *list-groups*) *group-sep*
+                #'digit-char-p))
       (let ((list-id (string-join groups "-")))
-	(if (= %list-id-length (length relpath))
+	(if (= (list-id-length) (length relpath))
 	  (handle-get-list method path headers stream list-id)
-	  (if (char= (char relpath %list-id-length) #\/)
+	  (if (char= (char relpath (list-id-length)) #\/)
 	      (handle-list-id-leaves method path headers stream list-id)
 	      (finish-404-not-found stream)))))))
 
