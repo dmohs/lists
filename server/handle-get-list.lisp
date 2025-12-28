@@ -2,6 +2,7 @@
 
 (defparameter *list-groups* '(5 4)) ; n groups of m digits each
 (defparameter *group-sep* #\-)
+(defparameter nls (format nil "~%"))
 
 (defun sep-count ()
   (1- (car *list-groups*)))
@@ -21,7 +22,8 @@
   (with-open-file (stream (string-concat "data/" list-id ".lisp")
 			  :if-does-not-exist nil)
     (when stream
-      (read stream))))
+      (let ((*package* (symbol-package 'read-list)))
+	(read stream)))))
 
 (defun pow-valid-or-401 (headers stream list-id)
   (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
@@ -32,7 +34,7 @@
         (if (challenge-response-suffix-valid-p list-id pow)
             t
             (progn
-              (finish-401-unauthorized stream "Invalid challenge response.")
+              (finish-401-unauthorized stream "Incorrect PoW value.")
               nil)))))
 
 (defun handle-get-list (method path headers stream list-id)
@@ -46,68 +48,133 @@
 	  (finish-404-not-found stream)))
       (finish-405-method-not-allowed stream)))
 
-(defun read-http-stream (headers stream)
-  (let* ((len (parse-integer (cdr (assoc "content-length" headers :test #'equalp))))
-	 (str (make-string len)))
+(defun read-content-length (headers)
+  (let ((cls (cdr (assoc "content-length" headers :test #'equalp))))
+    (when cls (parse-integer cls :junk-allowed t))))
+
+(defun read-http-stream (len stream)
+  (let* ((str (make-string len)))
     (read-sequence str stream)
     str))
 
-(defun apply-changes (list-id changes)
-  (when-let (list (read-list list-id))
-    (flet ((add (label)
-	     (format t "ADD: ~a~%" label)
-	     (let ((max-order (apply #'max (mapcar #'cadr list))))
-	       (when (not (find label list :test #'equal :key #'caddr))
-		 (setf list (append list (list (list 0 (+ max-order 0.01) label)))))))
-	   (set-status (label status)
-	     (format t "SET-STATUS: ~a <- ~a~%" label status)
-	     (setf list (mapcar #'(lambda (e)
-				    (if (equal label (caddr e))
-					(list status (cadr e) (caddr e))
-					e))
-				list)))
-	   (set-order (label order)
-	     (format t "SET-ORDER: ~a <- ~a~%" label order)
-	     (setf list (mapcar #'(lambda (e)
-				    (if (equal label (caddr e))
-					(list (car e) order (caddr e))
-					e))
-				list)))
-	   (del (label)
-	     (format t "DELETE: ~a~%" label)
-	     (setf list (delete label list :test #'equal :key #'caddr))))
-      (dolist (op changes)
-	(destructuring-bind (op-id label &rest args) op
-	  (case op-id
-	    (0 (add label))
-	    (1 (apply #'set-status label args))
-	    (2 (apply #'set-order label args))
-	    (3 (del label))))))
-    list))
+(defun read-changes (headers stream)
+  (mapcar #'(lambda (change)
+	      (apply #'list
+		     (intern (string-upcase (car change)) (symbol-package 'read-changes))
+		     (cdr change)))
+	  (json:decode-json-from-string
+	   (read-http-stream (or (read-content-length headers) 0) stream))))
+
+(defun read-list-http (headers stream)
+  (mapcar #'(lambda (x)
+	      (apply #'list
+		     (intern (string-upcase (car x)) (symbol-package 'read-list-http))
+		     (read-string (cadr x))
+		     (cddr x)))
+	  (json:decode-json-from-string
+	   (read-http-stream (or (read-content-length headers) 0) stream))))
+  
+
+(defun apply-op-add (l label)
+  (let* ((found? nil)
+	 (modified? nil)
+	 (ml (mapcar #'(lambda (e)
+			 (if (string= label (caddr e))
+			     (progn
+			       (setf found? t)
+			       (if (eq 'd (car e))
+				   (progn
+				     (setf modified? t)
+				     (apply #'list 'u (cdr e)))
+				   e))
+			     e))
+		     l)))
+    (if found?
+	(if modified?
+	    (values ml (list 'a label 'u))
+	    (values l (list 'a label nil)))
+	(values
+	 (append
+	  l
+	  (list (list 'u (if l (+ (apply #'max (mapcar #'cadr l)) 0.01) 0.01) label)))
+	 (list 'a label 'a)))))
+
+(defun apply-op-set-status (l label status)
+  (let ((ssym (intern (string-upcase status)))
+	(modified? nil))
+    (values
+     (mapcar #'(lambda (e)
+		 (if (equal label (caddr e))
+		     (progn
+		       (setf modified? t)
+		       (apply #'list ssym (cadr e) (cddr e)))
+		     e))
+	     l)
+     (list 's label ssym (when modified? 's)))))
+
+(defun apply-op-set-order (l label order)
+  (let ((modified? nil))
+    (values
+     (mapcar #'(lambda (e)
+		 (if (equal label (caddr e))
+		     (progn
+		       (setf modified? t)
+		       (apply #'list (car e) (read-string order) (cddr e)))
+		     e))
+	     l)
+     (list 'o label order (when modified? 'o)))))
+
+(defun apply-op-delete (l label)
+  (let ((modified? (find label l :test #'string= :key #'caddr)))
+    (values
+     (delete label l :test #'equal :key #'caddr)
+     (list 'x label (when modified? 'x)))))
+
+(defun apply-changes (l changes)
+  (let ((results '()))
+    (dolist (op changes)
+      (destructuring-bind (op-id label &rest args) op
+	(multiple-value-bind (modified-list result)
+	    (case op-id
+	      (a (apply-op-add l label))
+	      (s (apply #'apply-op-set-status l label args))
+	      (o (apply #'apply-op-set-order l label args))
+	      (x (apply-op-delete l label)))
+	  (setf l modified-list)
+	  (push result results))))
+    (values (sort l #'< :key #'cadr) (nreverse results))))
+
+(defun write-list (xs stream)
+  (let ((fxs (mapcar #'(lambda (x)
+			 (format nil "(~a ~s ~s)" (car x) (cadr x) (caddr x)))
+		     xs)))
+    (format stream "(~a)~%" (string-join fxs (format nil "~% ")))))
 
 (defun handle-post-list-changes (method path headers stream list-id)
   (declare (ignore path))
   (if (eq :post method)
       (when (pow-valid-or-401 headers stream list-id)
-	(let* ((changes (json:decode-json-from-string (read-http-stream headers stream)))
-	       (list (apply-changes list-id changes)))
-	  (with-open-file (stream (string-concat "data/" list-id ".lisp")
-				  :direction :output :if-exists :overwrite)
-	    (pprint list stream))
-	  (finish-http-stream stream
-			      :status #'respond-201-created
-			      :body (apply #'vector list)
-			      :encode :json)))
+	(let* ((changes (read-changes headers stream)))
+	  (multiple-value-bind (l results) (apply-changes (read-list list-id) changes)
+	    (with-open-file (os (string-concat "data/" list-id ".lisp")
+				:direction :output :if-exists :supersede)
+	      (write-list l os))
+	    (finish-http-stream stream
+				:status #'respond-201-created
+				:body (apply #'vector results)
+				:encode :json))))
       (finish-405-method-not-allowed stream)))
 
 (defun handle-create-diff (method path headers stream list-id)
   (declare (ignore path))
   (if (eq :post method)
       (when (pow-valid-or-401 headers stream list-id)
-        (finish-http-stream stream
-                            :status #'respond-201-created
-                            :body #()
-                            :encode :json))
+	(let ((stored (read-list list-id))
+	      (given (read-list-http headers stream)))
+	  (finish-http-stream stream
+			      :status #'respond-201-created
+			      :body (equal stored given)
+			      :encode :json)))
       (finish-405-method-not-allowed stream)))
 
 (defun handle-list-id-leaves (method path headers stream list-id)

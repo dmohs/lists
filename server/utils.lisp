@@ -5,6 +5,7 @@
            string->keyword when-let if-let -> ->!
            string-split string-join string-ends-with-p
            string-contains-at-p string-concat
+	   read-string
            read-file write-str write-ch finish-stream
            sha256-hex
            parse-groups))
@@ -99,6 +100,10 @@
   (with-output-to-string (s)
     (dolist (str strings)
       (write-string str s))))
+
+(defun read-string (s)
+  (with-input-from-string (in s)
+    (read in)))
 
 (defun read-file (pathname &key (external-format :utf-8))
   (with-open-file (in pathname
