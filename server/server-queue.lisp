@@ -15,15 +15,26 @@
           do (sb-thread:condition-wait *queue-wq* *queue-lock*))
     (pop *queue*)))
 
+(defconstant +seconds-per-day+ 86400)
+
+(defun compute-request-id ()
+  (multiple-value-bind (sec usec)
+      (sb-ext:get-time-of-day)
+    (let* ((sec-of-day (mod sec +seconds-per-day+))
+           (micros (+ (* sec-of-day 1000000) usec)))
+      ;; 10 hex digits = 40 bits (enough for one day of microseconds)
+      (format nil "~(~10,'0x~)" micros))))
+
 (defun worker-loop ()
   (loop
     (destructuring-bind (client . client-address) (dequeue-capair)
       (declare (ignore client-address))
-      (let ((stream (socket-make-stream
+      (let ((req-id (compute-request-id))
+	    (stream (socket-make-stream
 		     client
 		     :input t :output t :buffering :none)))
         (unwind-protect
-             (handle-request stream)
+             (handle-request req-id stream)
           (close stream))))))
 
 (defvar *socket-listen-count* 5) ; TODO: Pick this intelligently

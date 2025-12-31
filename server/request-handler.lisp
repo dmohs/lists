@@ -30,12 +30,12 @@
       (string-split line :split-ch #\Space)
     (values (intern (string-upcase method) :keyword) path version)))
 
-(defun handle-request (stream)
+(defun handle-request (req-id stream)
   (multiple-value-bind
 	(method path version) (parse-request-line (read-line stream nil))
     (declare (ignore version))
     (let ((headers-acc nil))
-      (format t "request: ~a ~a~%" method path)
+      (format t "~a: ~a ~a~%" req-id method path)
       (loop for line = (string-right-trim '(#\Return) (read-line stream nil))
 	    while (and line (not (string= line "")))
 	    do (push (split-header line) headers-acc))
