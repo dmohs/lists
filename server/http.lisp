@@ -107,8 +107,9 @@
        h-end
        finish-output))
 
-(defun finish-400-bad-request (stream message)
-  (->! stream respond-400-bad-request
+(defun finish-400-bad-request (req message)
+  (req-log req "400 Bad request: ~a" message)
+  (->! (req-stream req) respond-400-bad-request
        h-text/plain
        (h-content-length (length message))
        h-close
@@ -125,9 +126,10 @@
        (write-str message)
        finish-output))
 
-(defun finish-404-not-found (stream)
+(defun finish-404-not-found (req)
+  (req-log req "404 Not found")
   (let ((body "Not found"))
-    (->! stream
+    (->! (req-stream req)
 	 respond-404-not-found
 	 h-text/plain
 	 (h-content-length (length body))

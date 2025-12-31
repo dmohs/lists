@@ -28,13 +28,12 @@
 (defun worker-loop ()
   (loop
     (destructuring-bind (client . client-address) (dequeue-capair)
-      (declare (ignore client-address))
       (let ((req-id (compute-request-id))
 	    (stream (socket-make-stream
 		     client
 		     :input t :output t :buffering :none)))
         (unwind-protect
-             (handle-request req-id stream)
+             (handle-request req-id client-address stream)
           (close stream))))))
 
 (defvar *socket-listen-count* 5) ; TODO: Pick this intelligently

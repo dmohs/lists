@@ -94,7 +94,8 @@
                   :start2 (- (length string) len)))))
 
 (defun string-contains-at-p (string index what)
-  (string= string what :start1 index :end1 (+ index (length what))))
+  (when (>= (+ index (length string)) (length what))
+    (string= string what :start1 index :end1 (+ index (length what)))))
 
 (defun string-concat (&rest strings)
   (with-output-to-string (s)

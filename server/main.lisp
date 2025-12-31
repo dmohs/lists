@@ -7,6 +7,7 @@
 (load "utils.lisp")
 (load "verhoeff.lisp")
 (load "package.lisp")
+(load "req.lisp")
 (load "http.lisp")
 (load "request-handler.lisp")
 (load "challenge.lisp")

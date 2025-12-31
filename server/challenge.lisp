@@ -22,15 +22,14 @@
       (string-matches-difficulty-p
        (sha256-hex (string-concat (create-challenge list-id 1) suffix)))))
 
-(defun handle-get-list-challenge (method path headers stream list-id)
-  (declare (ignore headers))
-  (if (eq :get method)
-      (finish-http-stream stream
+(defun handle-get-list-challenge (req list-id)
+  (if (eq :get (req-method req))
+      (finish-http-stream (req-stream req)
                           :body `((:challenge . ,(create-challenge list-id 1))
                                   (:difficulty . ,*difficulty*))
-                          :encode (if (string-ends-with-p path ".lisp")
+                          :encode (if (string-ends-with-p (req-path req) ".lisp")
                                       :lisp :json))
-      (finish-405-method-not-allowed stream)))
+      (finish-405-method-not-allowed (req-stream req))))
 
 (defun compute-pow (list-id)
   (let ((challenge (create-challenge list-id 1)))

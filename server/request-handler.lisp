@@ -11,33 +11,37 @@
     (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d"
             year month day hour min sec)))
 
-(defun handle-get-time (method path headers stream)
-  (declare (ignore headers))
-  (when (string= "/time" path)
-    (if (eq :get method)
-	(finish-200-text stream (http-date))
-	(finish-405-method-not-allowed stream))))
+(defun handle-get-time (req)
+  (when (string= "/time" (req-path req))
+    (if (eq :get (req-method req))
+	(finish-200-text (req-stream req) (http-date))
+	(finish-405-method-not-allowed (req-stream req)))))
 (add-handler #'handle-get-time)
 
-(defun dispatch (method path headers stream)
+(defun dispatch (req)
   (dolist (h *request-handlers*)
-    (when (funcall h method path headers stream)
+    (when (funcall h req)
 	(return-from dispatch)))
-  (finish-404-not-found stream))
+  (finish-404-not-found req))
 
 (defun parse-request-line (line)
   (destructuring-bind (method path version)
       (string-split line :split-ch #\Space)
     (values (intern (string-upcase method) :keyword) path version)))
 
-(defun handle-request (req-id stream)
-  (multiple-value-bind
-	(method path version) (parse-request-line (read-line stream nil))
-    (declare (ignore version))
+(defun read-headers (stream)
     (let ((headers-acc nil))
-      (format t "~a: ~a ~a~%" req-id method path)
       (loop for line = (string-right-trim '(#\Return) (read-line stream nil))
 	    while (and line (not (string= line "")))
 	    do (push (split-header line) headers-acc))
-      (let ((headers (nreverse headers-acc)))
-	(dispatch method path headers stream)))))
+      (nreverse headers-acc)))
+
+(defun handle-request (req-id client-address stream)
+  (multiple-value-bind
+	(method path version) (parse-request-line (read-line stream nil))
+    (format t "~a: ~a ~a~%" req-id method path)
+    (let ((req (make-req :id req-id
+                         :method method :full-path path :http-version version
+                         :headers (read-headers stream)
+                         :stream stream :client-address client-address)))
+      (dispatch req))))
