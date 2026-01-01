@@ -31,17 +31,21 @@
 
 (defun read-headers (stream)
     (let ((headers-acc nil))
-      (loop for line = (string-right-trim '(#\Return) (read-line stream nil))
+      (loop for line = (string-right-trim '(#\Return) (read-line-octets stream))
 	    while (and line (not (string= line "")))
 	    do (push (split-header line) headers-acc))
       (nreverse headers-acc)))
 
 (defun handle-request (req-id client-address stream)
   (multiple-value-bind
-	(method path version) (parse-request-line (read-line stream nil))
+        (method path version) (parse-request-line (read-line-octets stream))
     (format t "~a: ~a ~a~%" req-id method path)
     (let ((req (make-req :id req-id
                          :method method :full-path path :http-version version
                          :headers (read-headers stream)
                          :stream stream :client-address client-address)))
-      (dispatch req))))
+      (restart-case
+          (dispatch req)
+        (continue ()
+          (req-log req "ERROR")
+          nil)))))

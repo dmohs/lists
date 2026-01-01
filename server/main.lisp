@@ -23,7 +23,8 @@
 ;; For convenient use in the REPL
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (when (find-package :cl-user)
-    (add-package-local-nickname :lsc :lists-server.commands :cl-user)))
+    (add-package-local-nickname :lsc :lists-server.commands :cl-user)
+    (add-package-local-nickname :utils :lists-server.utils :cl-user)))
 
 (defun read-dispatch (stream subchar arg)
   (declare (ignore subchar arg))
@@ -57,9 +58,10 @@
       (lambda (c h)
         (declare (ignore c h))
         (invoke-restart 'abort)))
-#+(or)
+
 (setf *debugger-hook*
       (lambda (condition hook)
         (declare (ignore hook))
-        (princ condition)
-        (invoke-restart 'abort)))
+        (princ condition *debug-io*)
+        (sb-debug:print-backtrace)
+        (invoke-restart 'continue)))

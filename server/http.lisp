@@ -1,5 +1,18 @@
 (in-package :lists-server)
 
+(defun http-write-str (stream str)
+  "Chat GPT."
+  (let* ((len (length str))
+         (buf (make-array len :element-type '(unsigned-byte 8))))
+    (dotimes (i len)
+      (setf (aref buf i) (char-code (char str i))))
+    (write-sequence buf stream)))
+
+(defun http-write-ln (stream str)
+  (http-write-str stream str)
+  (write-byte 13 stream)
+  (write-byte 10 stream))
+
 (defun split-header (header)
   (let ((pos (position #\: header)))
     (and pos
@@ -7,7 +20,7 @@
                (string-left-trim " " (subseq header (1+ pos)))))))
 
 (defun http-respond (stream status message)
-  (write-string (format nil "HTTP/1.1 ~a ~a~%" status message) stream))
+  (http-write-ln stream (format nil "HTTP/1.1 ~a ~a" status message)))
 
 (defun respond-200-ok (stream)
   (http-respond stream 200 "OK"))
@@ -22,28 +35,28 @@
   (http-respond stream 401 "Unauthorized"))
 
 (defun respond-404-not-found (stream)
-  (write-str stream (format nil "HTTP/1.1 404 NOT FOUND~%")))
+  (http-respond stream 404 "Not Found"))
 
 (defun respond-405-method-not-allowed (stream)
-  (write-str stream (format nil "HTTP/1.1 405 METHOD NOT ALLOWED~%")))
+  (http-respond stream 405 "Method Not Allowed"))
 
 (defun h-text/html (stream)
-  (write-str stream (format nil "content-type: text/html~%")))
+  (http-write-ln stream "content-type: text/html"))
   
 (defun h-text/javascript (stream)
-  (write-str stream (format nil "content-type: text/javascript~%")))
+  (http-write-ln stream "content-type: text/javascript"))
 
 (defun h-text/plain (stream)
-  (write-str stream (format nil "content-type: text/plain~%")))
+  (http-write-ln stream "content-type: text/plain"))
 
 (defun h-content-length (stream l)
-  (write-str stream (format nil "content-length: ~d~%" l)))
+  (http-write-ln stream (format nil "content-length: ~d" l)))
 
 (defun h-close (stream)
-  (write-str stream (format nil "connection: close~%")))
+  (http-write-ln stream "connection: close"))
 
 (defun h-end (stream)
-  (write-str stream (format nil "~%")))
+  (http-write-ln stream ""))
 
 (defun finish-http-stream (stream &key (status #'respond-200-ok)
                                     body encode)
@@ -138,7 +151,7 @@
 	 (h-content-length (length body))
 	 h-close
 	 h-end
-	 (write-str body)
+	 (http-write-str body)
 	 finish-output)))
 
 (defun finish-405-method-not-allowed (stream)

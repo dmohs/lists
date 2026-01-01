@@ -2,13 +2,6 @@
 
 (defvar +attrs-marker+ :%element-attrs%)
 
-+(or)
-(defun mkats (&rest kvs)
-  (let ((alist nil))
-    (loop for (k v) on kvs by #'cddr
-          do (push (cons k v) alist))
-    (nreverse alist)))
-
 (defun attrs-p (x)
   (and (consp x)
        (eq (car x) 'lists-server::attrs)))
@@ -42,11 +35,12 @@
    stream
    `(:html (attrs :lang "en")
            (:head (attrs :charset "utf-8")
-                  (:title ,title))
+                  (:title ,title)
+                  (:link (attrs :rel "stylesheet" :href "/static/root.css")))
            ,body)))
 
 (defun render-list (l)
-  `(:div (attrs :style "white-space: pre-wrap; font-family: monospace;")
+  `(:div (attrs :style "white-space: pre-wrap;")
          ,(string-join (mapcar #'(lambda (x)
                                    (format nil "~a ~a (~a)"
                                            (if (eq (car x) 'c) "X" "_")
@@ -55,18 +49,30 @@
                                l)
                        nls)))
 
+(defparameter %fira-code-loader-elements%
+  '(:fragment
+    (:link (attrs :rel "preconnect" :href "https://fonts.googleapis.com"))
+    (:link (attrs :rel "preconnect" :href "https://fonts.gstatic.com" :crossorigin t))
+    (:link (attrs
+            :href
+            "https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap"
+            :rel "stylesheet"))))
+
 (defun render-list-ui (req list-id)
   (if (eq :get (req-method req))
       (if-let (l (read-list list-id))
           (let* ((html (with-output-to-string (s)
                          (render-page s (format nil "List ~a" list-id)
-                                      `(:body ,(render-list l))))))
+                                      `(:body
+                                        (:script (attrs :src "/static/index.mjs"))
+                                        ,%fira-code-loader-elements%
+                                        ,(render-list l))))))
             (->! (req-stream req) respond-200-ok
                  h-text/html
                  (h-content-length (length html))
                  h-close
                  h-end
-                 (write-str html)
+                 (http-write-str html)
                  finish-output))
 	  (finish-404-not-found req))
       (finish-405-method-not-allowed (req-stream req))))
@@ -92,3 +98,61 @@
                        check-digit))))))))
 
 (add-handler #'handle-ui-endpoints)
+
+(defun content-type-from-ext (pathname)
+  (cond
+    ((some #'(lambda (suffix) (string-ends-with-p pathname suffix))
+           '(".js" ".mjs"))
+     "text/javascript")
+    ((string-ends-with-p pathname ".css") "text/css")
+    ((string-ends-with-p pathname ".ico") "image/x-icon")
+    (t "text/plain")))
+
+(defun finish-http-with-file (req pathname &key (buffer-size 8192))
+  "Chat GPT. Copy PATHNAME to STREAM efficiently. Suitable for sockets or file streams."
+  (let ((etype '(unsigned-byte 8)))
+    (with-open-file (in pathname
+                        :direction :input
+                        :element-type etype)
+      (let ((len (file-length in)))
+        (->! (req-stream req) respond-200-ok
+             (http-write-ln (format nil "content-type: ~a"
+                                    (content-type-from-ext pathname)))
+             (h-content-length len)
+             h-close
+             h-end)
+        (let ((buffer (make-array buffer-size :element-type etype)))
+          (loop for count = (read-sequence buffer in)
+                while (> count 0)
+                do (write-sequence buffer (req-stream req) :end count)))
+        (req-log req "~a: ~a bytes" pathname len))))
+  (finish-output (req-stream req)))
+
+(defun strf (fmt &rest args)
+  (apply #'format nil fmt args))
+
+(defun handle-static-endpoints (req)
+  (when (string-contains-at-p (req-path req) 0 "/static/")
+    (if (eq :get (req-method req))
+        (let ((pathname (strf "static/~a"
+                              (normalize-path
+                               (decode-url
+                                (subseq (req-path req) (length "/static/")))))))
+          (if (probe-file pathname)
+              (progn
+                (finish-http-with-file req pathname)
+                t)
+              (finish-404-not-found req)))
+        (finish-405-method-not-allowed (req-stream req)))))
+
+(add-handler #'handle-static-endpoints)
+
+(defun handle-favicon (req)
+  (when (string= (req-path req) "/favicon.ico")
+    (if (eq :get (req-method req))
+        (progn
+          (finish-http-with-file req "static/favicon.ico")
+          t)
+        (finish-405-method-not-allowed (req-stream req)))))
+  
+(add-handler #'handle-favicon)

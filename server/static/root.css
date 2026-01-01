@@ -1,0 +1,36 @@
+/* Finger / stylus */
+@media (pointer: coarse) {
+  :root {
+    --scale: 1.2;
+    --gap: 1rem;
+  }
+}
+
+/* Mouse / trackpad */
+@media (pointer: fine) {
+  :root {
+    --scale: 1;
+    --gap: 0.5rem;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: "Fira Code", ui-monospace, SFMono-Regular,
+               Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: calc(1rem * var(--scale));
+  line-height: 1.5;
+  font-feature-settings: "liga" 1, "calt" 1;
+  color: #fdfdfd;
+  background: #111;
+}

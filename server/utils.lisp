@@ -8,7 +8,9 @@
 	   read-string
            read-file write-str write-ch finish-stream
            sha256-hex
-           parse-groups))
+           parse-groups
+           decode-url normalize-path
+           read-line-octets))
 (in-package :lists-server.utils)
 
 (defun rfc3339dt (&optional (offset-seconds 0))
@@ -79,12 +81,16 @@
       (nreverse lines))))
 
 (defun string-join (strings &optional (separator ""))
-  (with-output-to-string (out)
-    (loop for s in strings
-          for first = t then nil
-          do (unless first
-               (write-string separator out))
-             (write-string s out))))
+  (let ((sep (etypecase separator
+               (string separator)
+               (character (string separator))
+               (symbol (symbol-name separator)))))
+    (with-output-to-string (out)
+      (loop for s in strings
+            for first = t then nil
+            do (unless first
+                 (write-string sep out))
+            (write-string s out)))))
 
 (defun string-ends-with-p (string suffix)
   (let ((len (length suffix)))
@@ -155,3 +161,50 @@
         collect (subseq s
                         (* g (1+ group-size))
                         (+ (* g (1+ group-size)) group-size))))))
+
+(defun decode-url (str)
+  "Chat GPT."
+  (let ((len (length str)))
+    (with-output-to-string (out)
+      (loop for i from 0 below len
+            do (let ((c (char str i)))
+                 (cond
+                   ((char= c #\%)
+                    (when (> (+ i 2) len)
+                      (error "Malformed URL encoding"))
+                    (let* ((hex (subseq str (1+ i) (+ i 3)))
+                           (code (parse-integer hex :radix 16 :junk-allowed t)))
+                      (write-char (code-char code) out)
+                      (incf i 2)))
+                   ((char= c #\+)
+                    (write-char #\Space out))
+                   (t
+                    (write-char c out))))))))
+
+(defun normalize-path (path)
+  (let ((parts (string-split path :split-ch #\/))
+        (stack '()))
+    (dolist (p parts (string-join (nreverse stack) #\/))
+      (cond
+        ((string= p "."))
+        ((string= p ".."))
+        (t (push p stack))))))
+
+(defun read-line-octets (stream)
+  "Chat GPT. Read a CRLF- or LF-terminated line from an octet stream.
+   Returns NIL on EOF before any data."
+  (let ((buffer (make-array 64 :element-type 'character
+                            :adjustable t :fill-pointer 0)))
+    (loop
+          for byte = (read-byte stream nil :eof)
+          do
+          (cond
+            ((eq byte :eof)
+             (return (if (> (length buffer) 0)
+                         (coerce buffer 'string)
+                         nil)))
+            ((= byte 10) ; LF
+             (return (coerce buffer 'string)))
+            ((= byte 13)) ; CR -> ignore
+            (t
+             (vector-push-extend (code-char byte) buffer))))))
