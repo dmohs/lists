@@ -12,6 +12,7 @@
 (load "request-handler.lisp")
 (load "challenge.lisp")
 (load "handle-get-list.lisp")
+(load "ui.lisp")
 (load "server-queue.lisp")
 (load "commands.lisp")
 

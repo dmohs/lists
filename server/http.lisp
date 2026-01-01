@@ -27,11 +27,14 @@
 (defun respond-405-method-not-allowed (stream)
   (write-str stream (format nil "HTTP/1.1 405 METHOD NOT ALLOWED~%")))
 
-(defun h-text/plain (stream)
-  (write-str stream (format nil "content-type: text/plain~%")))
-
+(defun h-text/html (stream)
+  (write-str stream (format nil "content-type: text/html~%")))
+  
 (defun h-text/javascript (stream)
   (write-str stream (format nil "content-type: text/javascript~%")))
+
+(defun h-text/plain (stream)
+  (write-str stream (format nil "content-type: text/plain~%")))
 
 (defun h-content-length (stream l)
   (write-str stream (format nil "content-length: ~d~%" l)))
