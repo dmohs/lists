@@ -1,0 +1,44 @@
+.list {
+  margin: 0.5rem;
+}
+
+.list .list-item {
+  margin: 0.2rem 0;
+}
+
+.list .status {
+  display: inline-block;
+  width: 1.3rem;
+  height: 1.3rem;
+  cursor: default;
+  border: 1px solid #ccc;
+  position: relative;
+  margin-bottom: -0.2rem;
+}
+
+.list .status .check {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  text-align: center;
+}
+
+.list .list-item.unchecked .status .check {
+  display: none;
+}
+
+.list .list-item.checked {
+  text-decoration: line-through;
+  color: #bbb;
+}
+
+.list .label {
+  margin-left: 0.4rem;
+}
+
+.list .order {
+  margin-left: 0.5rem;
+  font-size: xx-small;
+}

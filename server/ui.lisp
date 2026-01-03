@@ -29,53 +29,59 @@
                (emit "</~(~a~)>" tag))))
     (render-node node)))
 
+(defparameter %font-load-elements%
+  `((:link (attrs :rel "preconnect" :href "https://fonts.googleapis.com"))
+    (:link (attrs :rel "preconnect" :href "https://fonts.gstatic.com" :crossorigin t))
+    (:link (attrs :href ,(string-concat
+                          "https://fonts.googleapis.com/css2"
+                          "?family=Fira+Code:wght@400;500;600&display=swap")
+                  :rel "stylesheet"))))
+
 (defun render-page (stream title body)
   (format stream "<!doctype html>~%")
   (render-html
    stream
    `(:html (attrs :lang "en")
            (:head (attrs :charset "utf-8")
+                  (:meta (attrs :name "viewport"
+                                :content "width=device-width, initial-scale=1"))
                   (:title ,title)
-                  (:link (attrs :rel "stylesheet" :href "/static/root.css")))
+                  ,@%font-load-elements%
+                  (:link (attrs :rel "stylesheet" :href "/static/root.css"))
+                  (:link (attrs :rel "stylesheet" :href "/static/log.css"))
+                  (:link (attrs :rel "stylesheet" :href "/static/list.css")))
            ,body)))
 
-(defun render-list (l)
-  `(:div (attrs :style "white-space: pre-wrap;")
-         ,(string-join (mapcar #'(lambda (x)
-                                   (format nil "~a ~a (~a)"
-                                           (if (eq (car x) 'c) "X" "_")
-                                           (caddr x)
-                                           (cadr x)))
-                               l)
-                       nls)))
+(defparameter list-root
+  `(:div (attrs :id "list" :class "list")))
 
-(defparameter %fira-code-loader-elements%
-  '(:fragment
-    (:link (attrs :rel "preconnect" :href "https://fonts.googleapis.com"))
-    (:link (attrs :rel "preconnect" :href "https://fonts.gstatic.com" :crossorigin t))
-    (:link (attrs
-            :href
-            "https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap"
-            :rel "stylesheet"))))
+(defparameter log-root
+  '(:div (attrs :class "log-root")
+    (:h1 "log")
+    (:div (attrs :id "log" :class "messages"))))
 
 (defun render-list-ui (req list-id)
   (if (eq :get (req-method req))
-      (if-let (l (read-list list-id))
-          (let* ((html (with-output-to-string (s)
-                         (render-page s (format nil "List ~a" list-id)
-                                      `(:body
-                                        (:script (attrs :src "/static/index.mjs"))
-                                        ,%fira-code-loader-elements%
-                                        ,(render-list l))))))
-            (->! (req-stream req) respond-200-ok
-                 h-text/html
-                 (h-content-length (length html))
-                 h-close
-                 h-end
-                 (http-write-str html)
-                 finish-output))
-	  (finish-404-not-found req))
-      (finish-405-method-not-allowed (req-stream req))))
+      (let* ((html (with-output-to-string (s)
+                     (render-page
+                      s
+                      (format nil "List ~a" list-id)
+                      `(:body
+                        (:script (attrs :src "/static/index.mjs"))
+                        ,list-root
+                        (:button (attrs :class "btn add") "Add Item")
+                        (:div
+                         (attrs :id "add-item" :class "hidden")
+                         (:input (attrs :type "text" :autocapitalize "on")))
+                        ,log-root)))))
+        (->! (req-stream req) respond-200-ok
+             h-text/html
+             (h-content-length (length html))
+             h-close
+             h-end
+             (http-write-str html)
+             finish-output))
+  (finish-405-method-not-allowed (req-stream req))))
 
 (defun handle-ui-endpoints (req)
   (when (string-contains-at-p (req-path req) 0 "/lists/")

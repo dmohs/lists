@@ -1,0 +1,27 @@
+.log-root {
+  position: fixed;
+  right: 2px;
+  bottom: 4px;
+  border: 1px solid #fde;
+  min-width: 20ch;
+  max-width: 80ch;
+  white-space: pre-wrap;
+  font-size: xx-small;
+}
+
+.log-root h1 {
+  position: absolute;
+  top: 0;
+  left: 1ch;
+  transform: translateY(-50%);
+  padding: 0 0.5ch;
+  font-size: inherit;
+  background: #111;
+}
+
+.log-root .messages {
+  padding: 0.2rem;
+  padding-top: 0.5rem;
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
+}

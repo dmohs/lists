@@ -23,14 +23,32 @@
 html, body {
   margin: 0;
   padding: 0;
+  font-size: calc(1rem * var(--scale));
 }
 
 body {
   font-family: "Fira Code", ui-monospace, SFMono-Regular,
                Menlo, Consolas, "Liberation Mono", monospace;
   font-size: calc(1rem * var(--scale));
-  line-height: 1.5;
   font-feature-settings: "liga" 1, "calt" 1;
   color: #fdfdfd;
   background: #111;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 0 0 0.5em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+input, button, textarea, select {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.hidden {
+  display: none;
 }

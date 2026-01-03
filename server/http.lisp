@@ -78,7 +78,7 @@
                (h-content-length s (length body))))
            (maybe-write-body (s)
              (when body
-               (write-str s body))))
+               (http-write-str s body))))
       (->! stream respond-200-ok
            maybe-content-type
            maybe-content-length
@@ -93,29 +93,8 @@
        (h-content-length (length body))
        h-close
        h-end
-       (write-str body)
+       (http-write-str body)
        finish-output))
-
-(defun finish-200-json (stream obj)
-  (let ((json (json:encode-json-to-string obj)))
-    (->! stream respond-200-ok
-	 h-text/javascript
-	 (h-content-length (1+ (length json)))
-	 h-close
-	 h-end
-	 (write-str json)
-	 (write-ch #\Newline)
-	 finish-output)))
-  
-(defun finish-200-lisp (stream obj)
-  (let ((edn (with-output-to-string (s) (pprint obj s))))
-    (->! stream respond-200-ok
-	 h-text/plain
-	 (h-content-length (length edn))
-	 h-close
-	 h-end
-	 (write-str edn)
-	 finish-output)))
 
 (defun finish-201-created (stream)
   (->! stream respond-201-created
@@ -130,7 +109,7 @@
        (h-content-length (length message))
        h-close
        h-end
-       (write-str message)
+       (http-write-str message)
        finish-output))
 
 (defun finish-401-unauthorized (stream &optional (message "Unauthorized."))
@@ -139,7 +118,7 @@
        (h-content-length (length message))
        h-close
        h-end
-       (write-str message)
+       (http-write-str message)
        finish-output))
 
 (defun finish-404-not-found (req)
@@ -162,5 +141,5 @@
 	 (h-content-length (length body))
 	 h-close
 	 h-end
-	 (write-str body)
+	 (http-write-str body)
 	 finish-output)))
