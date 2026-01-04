@@ -55,13 +55,32 @@
     (read-sequence str stream)
     str))
 
+(defun http-read (len stream)
+  (let ((buf (make-array len :element-type '(unsigned-byte 8))))
+    (read-sequence buf stream)
+    buf))
+
+(defun decode-utf8 (octets &key (start 0) end)
+  (sb-ext:octets-to-string
+   octets
+   :start start
+   :end end
+   :external-format :utf-8))
+
+(defun intern-this-package (str)
+  (intern (string-upcase str) (symbol-package 'intern-this-package)))
+
 (defun read-changes (headers stream)
-  (mapcar #'(lambda (change)
-	      (apply #'list
-		     (intern (string-upcase (car change)) (symbol-package 'read-changes))
-		     (cdr change)))
-	  (json:decode-json-from-string
-	   (read-http-stream (or (read-content-length headers) 0) stream))))
+  (handler-case
+      (mapcar #'(lambda (change)
+                  (apply #'list (intern-this-package (car change)) (cdr change)))
+              (json:decode-json-from-string
+               (decode-utf8
+                (http-read (or (read-content-length headers) 0) stream))))
+    (json:json-syntax-error (e)
+      (declare (ignore e))
+      (values nil (format nil "JSON syntax error parsing request body")))))
+              
 
 (defun read-list-http (headers stream)
   (mapcar #'(lambda (x)
@@ -151,15 +170,19 @@
 (defun handle-post-list-changes (req list-id)
   (if (eq :post (req-method req))
       (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-	(let* ((changes (read-changes (req-headers req) (req-stream req))))
-	  (multiple-value-bind (l results) (apply-changes (read-list list-id) changes)
-	    (with-open-file (os (string-concat "data/" list-id ".lisp")
-				:direction :output :if-exists :supersede)
-	      (write-list l os))
-	    (finish-http-stream (req-stream req)
-				:status #'respond-201-created
-				:body (apply #'vector results)
-				:encode :json))))
+        (multiple-value-bind
+              (changes estr) (read-changes (req-headers req) (req-stream req))
+          (if estr
+              (finish-400-bad-request req estr)
+              (multiple-value-bind
+                    (l results) (apply-changes (read-list list-id) changes)
+                (with-open-file (os (string-concat "data/" list-id ".lisp")
+                                    :direction :output :if-exists :supersede)
+                  (write-list l os))
+                (finish-http-stream (req-stream req)
+                                    :status #'respond-201-created
+                                    :body (apply #'vector results)
+				                            :encode :json)))))
       (finish-405-method-not-allowed (req-stream req))))
 
 (defun handle-create-diff (req list-id)

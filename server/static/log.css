@@ -3,13 +3,13 @@
   right: 2px;
   bottom: 4px;
   border: 1px solid #fde;
-  min-width: 20ch;
-  max-width: 80ch;
-  white-space: pre-wrap;
   font-size: xx-small;
+  min-width: 20ch;
+  max-width: min(80ch, 95vw);
+  min-height: 0.5rem;
 }
 
-.log-root h1 {
+.log-root h2 {
   position: absolute;
   top: 0;
   left: 1ch;
@@ -19,9 +19,17 @@
   background: #111;
 }
 
+.log-root button {
+  position: absolute;
+  top: 0;
+  right: 1ch;
+  transform: translateY(-50%);
+}
+
 .log-root .messages {
   padding: 0.2rem;
   padding-top: 0.5rem;
   max-height: calc(100vh - 4rem);
+  white-space: pre-wrap;
   overflow-y: auto;
 }

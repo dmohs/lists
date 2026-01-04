@@ -40,18 +40,32 @@
 (defvar *socket-listen-count* 5) ; TODO: Pick this intelligently
 (defvar *thread-count* 1)
 
-(defun start-server (&key (port 8080))
-  (let* ((socket (make-instance 'inet-socket :type :stream :protocol :tcp)))
-    (setf (sockopt-reuse-address socket) t)
-    (socket-bind socket #(0 0 0 0) port)
+(defun create-and-bind-socket (tcp? port-or-path)
+  (let ((socket (if tcp?
+                    (make-instance 'inet-socket :type :stream :protocol :tcp)
+                    (make-instance 'local-socket :type :stream))))
+    (when tcp? (setf (sockopt-reuse-address socket) t))
+    (when (not tcp?) (ignore-errors (delete-file port-or-path)))
+    (if tcp?
+        (socket-bind socket #(0 0 0 0) port-or-path)
+        (socket-bind socket port-or-path))
+    socket))
+
+(defun start-server (&key tcp-port unix-socket)
+  (let* ((tcp? (when tcp-port t))
+         (socket (create-and-bind-socket tcp? (or tcp-port unix-socket))))
     (socket-listen socket *socket-listen-count*)
-    (format t "Listening on http://localhost:~d/~%" port)
+    (if tcp?
+        (format t "Listening on http://localhost:~d/~%" tcp-port)
+        (format t "Listening on ~a~%" unix-socket))
     (dotimes (i *thread-count*)
       (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
     (loop
      (multiple-value-bind (client client-address) (socket-accept socket)
-       (enqueue-capair (cons client client-address))))))
+       (if tcp?
+           (enqueue-capair (cons client client-address))
+           (enqueue-capair (cons client nil)))))))
 
-(defun start-server-thread (&key (port 8080))
-  (sb-thread:make-thread (lambda () (start-server :port port))
-			 :name "server"))
+(defun start-server-thread (&rest args)
+  (sb-thread:make-thread (lambda () (apply #'start-server args))
+                         :name "server"))

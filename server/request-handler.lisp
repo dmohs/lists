@@ -44,7 +44,7 @@
           (aref octets 3)))
 
 (defun handle-request (req-id client-address stream)
-  (let ((ip (ipv4-octets-to-string client-address)))
+  (let ((ip (when client-address (ipv4-octets-to-string client-address))))
     (if-let (line (read-line-octets stream))
         (multiple-value-bind (method path version) (parse-request-line line)
           (format t "~a: ~a ~a ~a~%" req-id ip method path)
@@ -52,6 +52,7 @@
                                :method method :full-path path :http-version version
                                :headers (read-headers stream)
                                :stream stream :client-address client-address)))
+            (req-log req "headers: ~a" (req-headers req))
             (restart-case
                 (dispatch req)
               (continue ()

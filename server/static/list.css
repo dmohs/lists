@@ -1,3 +1,13 @@
+.main-body h1 {
+  font-size: x-small;
+  border-bottom: 1px solid #555;
+  margin: 0.1rem;
+}
+
+.list-and-add {
+  height: 100vh;
+}
+
 .list {
   margin: 0.5rem;
 }
@@ -41,4 +51,18 @@
 .list .order {
   margin-left: 0.5rem;
   font-size: xx-small;
+}
+
+.add-root button {
+  padding-left: 4rem;
+  padding-right: 4rem;
+}
+
+#add-item input {
+  margin-left: 0.5rem;
+  background: #eee;
+}
+
+.delete-root {
+  margin-top: 2rem;
 }

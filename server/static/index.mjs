@@ -6,6 +6,10 @@ const isFine   = window.matchMedia('(pointer: fine)').matches;
 const canHover = window.matchMedia('(hover: hover)').matches;
 const cannotHover = window.matchMedia('(hover: none)').matches;
 
+const listId = window.location.pathname.split('/').slice(-1)[0]
+document.title = 'List '+listId;
+let pow = undefined;
+
 const isString = s => {
   return (typeof s === 'string' || s instanceof String)
 }
@@ -26,7 +30,7 @@ const qsOrIgnore = s => {
 
 const log = (msg) => {
   qsOrThrow('#log').map(el => {
-    const s = isString(msg) ? msg : JSON.stringify(msg, null, 2)
+    const s = isString(msg) ? msg : JSON.stringify(msg)
     el.appendChild(new Text(s))
     el.scrollTop = el.scrollHeight
   })
@@ -37,7 +41,7 @@ const logn = (msg) => {
 }
 
 const solveChallenge = async (challenge, difficulty) => {
-  const maxAttemptCount = 100
+  const maxAttemptCount = 1000
   logn('solveChallenge: '+challenge+', difficulty: '+difficulty
        +', max attempts: '+maxAttemptCount);
   const encoder = new TextEncoder()
@@ -51,38 +55,36 @@ const solveChallenge = async (challenge, difficulty) => {
           logn('solveChallenge: solved after '+suffix+' attempts.')
           res(suffix)
         } else {
-          rej(new Error('No solution with suffix '+suffix))
+          res(null)
         }
       }))
   for (let i = 1; i <= maxAttemptCount; ++i) {
-    try {
-      return await attempt(i)
-    } catch (e) {
-      logn('attempt failed: '+e.toString())
-    }
+    const solution = await attempt(i)
+    if (solution) { return solution; }
   }
   throw new Error('No solution found after '+maxAttemptCount+' attempts')
 }
 
+const toggleDeleteButton = () => {
+  const btn = document.getElementById('delete-btn');
+  if (document.querySelectorAll('.list-item.checked').length > 0) {
+    btn.disabled = false;
+  } else {
+    btn.disabled = true;
+  }
+}
+
 const renderListItem = item => {
-  const [status, order, label] = item
-  const [root, statusEl, checkEl, labelEl, orderEl] =
-        ['div', 'span', 'span', 'span', 'span']
-          .map(tag => document.createElement(tag))
-  root.className = 'list-item'
-  root.classList.add(status === 'c' ? 'checked' : 'unchecked')
-  statusEl.className = 'status'
-  checkEl.className = 'check'
-  checkEl.appendChild(new Text('X'))
-  statusEl.appendChild(checkEl)
-  labelEl.className = 'label'
-  labelEl.appendChild(new Text(label))
-  orderEl.className = 'order'
-  orderEl.appendChild(new Text(order))
-  root.appendChild(statusEl)
-  root.appendChild(labelEl)
-  root.appendChild(orderEl)
-  return root
+  const [status, order, label] = item;
+  const el = document.getElementById('list-item-template').content.cloneNode(true);
+  if (status === 'c') {
+    el.querySelector('.list-item').classList.add('checked');
+  } else {
+    el.querySelector('.list-item').classList.add('unchecked');
+  }
+  el.querySelector('.label').textContent = label;
+  el.querySelector('.order').textContent = order;
+  return el;
 }
 
 const renderList = list => {
@@ -90,23 +92,35 @@ const renderList = list => {
   [document.querySelector('#list')].map(el => {
     list.map(item => el.appendChild(renderListItem(item)))
   })
+  toggleDeleteButton();
 }
+
+const postChanges = changes =>
+  fetch('/api/'+listId+'/changes', {
+    method: 'POST',
+    headers: {pow},
+    body: JSON.stringify(changes)
+  }).then(r => r.json()).then(logn);
 
 const listClickEventListener = e => {
   const el = e.target.closest('.list .list-item'+(isFine ? ' .status' : ''))
-  if (!el) { return }
-  const listItem = el.closest('.list .list-item')
-  const checked = listItem.classList.contains('checked')
-  const label = listItem.querySelector('.label')
+  if (!el) { return; }
+  const listItem = el.closest('.list .list-item');
+  const checked = listItem.classList.contains('checked');
+  const labelEl = listItem.querySelector('.label');
+  const label = labelEl.textContent.trim();
   if (checked) {
-    logn('X->_ '+label.textContent)
-    listItem.classList.remove('checked')
-    listItem.classList.add('unchecked')
+    logn('X->_ '+label);
+    listItem.classList.remove('checked');
+    listItem.classList.add('unchecked');
+    postChanges([['s', label, 'u']]);
   } else {
-    logn('_->X '+label.textContent)
-    listItem.classList.remove('unchecked')
-    listItem.classList.add('checked')
+    logn('_->X '+label);
+    listItem.classList.remove('unchecked');
+    listItem.classList.add('checked');
+    postChanges([['s', label, 'c']]);
   }
+  toggleDeleteButton();
 }
 
 const displayAddItemPanel = () => {
@@ -128,26 +142,39 @@ const addItem = inputEl => {
     qs('.btn.add').map(el => { el.classList.remove('hidden') });
     return;
   }
-  qs('#list').map(el => el.appendChild(renderListItem(['u', maxOrder() + 1, label])));
+  qs('#list').map(el =>
+    el.appendChild(renderListItem(['u', Math.min(maxOrder(), 0) + 1, label])));
   inputEl.value = '';
+  postChanges([['a', label]])
+}
+
+const deleteCheckedItems = () => {
+  const labels = [...document.querySelectorAll('.list-item.checked')]
+        .map(el => el.querySelector('.label').textContent.trim());
+  if (window.confirm('Delete '+labels.length+' checked items?')) {
+    postChanges(labels.map(l => ['x', l]));
+    [...document.querySelectorAll('.list-item.checked')].map(el => { el.remove(); });
+  }
 }
 
 const main = () => {
+  document.getElementById('list-title').textContent = 'List '+listId;
   logn({isCoarse, isFine, canHover, cannotHover});
 
-  const listId = window.location.pathname.split('/').slice(-1)[0]
-  const fetchList = (suffix, fetchArgs) => fetch('/api/'+listId+suffix, fetchArgs)
+  document.documentElement.style.visibility = 'visible';
+  const fetchList = (suffix, fetchArgs) => fetch('/api/'+listId+(suffix ?? ''), fetchArgs)
   fetchList('/challenge').then(r => r.json())
     .then(({challenge, difficulty}) => solveChallenge(challenge, difficulty))
-    .then(solution => fetchList('', {headers: {pow: solution}})).then(r => r.json())
+    .then(solution => { pow = solution; return solution; })
+    .then(solution => fetchList(null, {headers: {pow: solution}})).then(r => r.json())
     .then(list => renderList(list));
   [document.querySelector('.list')].map(el => {
     el.addEventListener('click', listClickEventListener)
   });
-  [document.querySelector('.btn.add')].map(el => {
+  qs('.btn.add').map(el => {
     el.addEventListener('click', e => { displayAddItemPanel() })
   });
-  qsOrThrow('#add-item input').map(el => {
+  qs('#add-item input').map(el => {
     // el.addEventListener('keydown', e => logn({key: e.key, keyCode: e.keyCode}))
     el.addEventListener('keydown', e => {
       if (e.keyCode === 13) { // Enter
@@ -155,9 +182,23 @@ const main = () => {
       }
     })
   });
+  qs('.btn.delete').map(el => {
+    el.addEventListener('click', e => { deleteCheckedItems() })
+  });
+  document.getElementById('show-logs').addEventListener('click', e => {
+    document.getElementById('log').classList.remove('hidden');
+    document.getElementById('show-logs').classList.add('hidden');
+    document.getElementById('hide-logs').classList.remove('hidden');
+  });
+  document.getElementById('hide-logs').addEventListener('click', e => {
+    document.getElementById('log').classList.add('hidden');
+    document.getElementById('hide-logs').classList.add('hidden');
+    document.getElementById('show-logs').classList.remove('hidden');
+  });
 }
 
-document.addEventListener('DOMContentLoaded', main)
+// document.addEventListener('DOMContentLoaded', main)
+window.addEventListener('load', main)
 
 
 

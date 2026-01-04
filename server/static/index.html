@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"> <!-- Fallback from HTTP header -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lists</title>
+    <style>
+      html { visibility: hidden; }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/static/root.css">
+    <link rel="stylesheet" href="/static/log.css">
+    <link rel="stylesheet" href="/static/list.css">
+  </head>
+  <body>
+    <div class="main-body">
+      <h1 id="list-title"></h1>
+      <div class="list-and-add">
+        <div id="list" class="list">
+            <template id="list-item-template">
+                <div class="list-item">
+                <span class="status"><span class="check">X</span></span><!--
+                --><span class="label">Label</span><span class="order"></span>
+                </div>
+            </template>
+        </div>
+        <div class="add-root">
+            <button class="btn add">Add Item</button>
+            <div id="add-item" class="hidden">
+            <input type="text" autocapitalize="on">
+            </div>
+        </div>
+      </div>
+      <div class="delete-root">
+        <button id="delete-btn" class="btn delete">X -> Delete</button>
+      </div>
+    </div>
+    <div class="log-root">
+      <h2>log</h2>
+      <button id="show-logs">Open</button>
+      <button id="hide-logs" class="hidden">close</button>
+      <div id="log" class="messages hidden"></div>
+    </div>
+    <script src="/static/index.mjs"></script>
+  </body>
+</html>

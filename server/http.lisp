@@ -41,13 +41,13 @@
   (http-respond stream 405 "Method Not Allowed"))
 
 (defun h-text/html (stream)
-  (http-write-ln stream "content-type: text/html"))
+  (http-write-ln stream "content-type: text/html; charset=utf-8"))
   
 (defun h-text/javascript (stream)
-  (http-write-ln stream "content-type: text/javascript"))
+  (http-write-ln stream "content-type: text/javascript; charset=utf-8"))
 
 (defun h-text/plain (stream)
-  (http-write-ln stream "content-type: text/plain"))
+  (http-write-ln stream "content-type: text/plain; charset=utf-8"))
 
 (defun h-content-length (stream l)
   (http-write-ln stream (format nil "content-length: ~d" l)))
