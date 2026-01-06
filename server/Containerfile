@@ -1,0 +1,23 @@
+FROM registry.fedoraproject.org/fedora:42
+
+RUN dnf -y install sbcl \
+    && dnf -y clean all
+
+RUN useradd -r -u 10001 -m -d /home/app app
+USER app
+WORKDIR /home/app
+
+RUN curl -O https://beta.quicklisp.org/quicklisp.lisp \
+ && sbcl --noinform --non-interactive \
+      --load quicklisp.lisp \
+      --eval '(quicklisp-quickstart:install)'
+
+WORKDIR /app
+
+COPY --chown=app:app . .
+
+RUN sbcl --noinform --non-interactive --load main.lisp
+
+EXPOSE 8080
+
+CMD ["sbcl", "--script", "/app/start-server.lisp"]
