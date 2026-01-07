@@ -5,7 +5,7 @@
            string->keyword when-let if-let -> ->!
            string-split string-join string-ends-with-p
            string-contains-at-p string-concat
-	   read-string
+           read-string
            read-file write-str write-ch finish-stream
            sha256-hex
            parse-groups
@@ -114,8 +114,8 @@
 
 (defun read-file (pathname &key (external-format :utf-8))
   (with-open-file (in pathname
-		      :direction :input
-		      :element-type 'character
+                      :direction :input
+                      :element-type 'character
                       :external-format external-format)
     (let ((size (file-length in)))
       (if size

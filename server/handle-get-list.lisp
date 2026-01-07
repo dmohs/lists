@@ -40,10 +40,10 @@
 (defun handle-get-list (req list-id)
   (if (eq :get (req-method req))
       (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-	(if-let (list (read-list list-id))
-	    (finish-http-stream (req-stream req) :body list
-				:encode :json)
-	  (finish-404-not-found req)))
+        (if-let (list (storage:read-list list-id))
+            (finish-http-stream (req-stream req) :body list
+                                :encode :json)
+          (finish-404-not-found req)))
       (finish-405-method-not-allowed (req-stream req))))
 
 (defun read-content-length (headers)
@@ -147,7 +147,7 @@
      (delete label l :test #'equal :key #'caddr)
      (list 'x label (when modified? 'x)))))
 
-(defun apply-changes (l changes)
+(defun apply-changes-v1 (l changes)
   (let ((results '()))
     (dolist (op changes)
       (destructuring-bind (op-id label &rest args) op
@@ -160,6 +160,21 @@
 	  (setf l modified-list)
 	  (push result results))))
     (values (sort l #'< :key #'cadr) (nreverse results))))
+
+(defun apply-changes (list-id changes)
+  (storage:with-open-list-db (db list-id)
+    (let ((results '()))
+      (dolist (op changes)
+        (destructuring-bind (op-id label &rest args) op
+          (push
+           (case op-id
+             (a (storage:add db label))
+             (s (apply #'storage:set-status db label args))
+             (u (storage:move-up db label))
+             (d (storage:move-down db label))
+             (x (storage:del db label)))
+           results)))
+      (nreverse results))))
 
 (defun write-list (xs stream)
   (let ((fxs (mapcar #'(lambda (x)
@@ -174,15 +189,11 @@
               (changes estr) (read-changes (req-headers req) (req-stream req))
           (if estr
               (finish-400-bad-request req estr)
-              (multiple-value-bind
-                    (l results) (apply-changes (read-list list-id) changes)
-                (with-open-file (os (string-concat "data/" list-id ".lisp")
-                                    :direction :output :if-exists :supersede)
-                  (write-list l os))
+              (let ((results (apply-changes list-id changes)))
                 (finish-http-stream (req-stream req)
                                     :status #'respond-201-created
                                     :body (apply #'vector results)
-				                            :encode :json)))))
+                                    :encode :json)))))
       (finish-405-method-not-allowed (req-stream req))))
 
 (defun handle-create-diff (req list-id)

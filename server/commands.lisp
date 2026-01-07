@@ -1,7 +1,7 @@
 (defpackage :lists-server.commands
   (:use :cl :lists-server.utils)
-  (:local-nicknames (:ls :lists-server))
-  (:export dispatch main))
+  (:local-nicknames (:ls :lists-server) (:options :lists-server.options))
+  (:export dispatch main read-dispatch read->main))
 (in-package :lists-server.commands)
 
 (defparameter *commands* nil)
@@ -19,6 +19,13 @@
  :echo
  (lambda (args)
    (format t "Heard: ~a~%" args)))
+
+(add-command
+ :options
+ (lambda (args)
+   (declare (ignore args))
+   (dolist (o '(options:*data-dir*))
+     (format t "~a: ~a~%" o (symbol-value o)))))
 
 (add-command
  :serve
@@ -57,8 +64,48 @@
 	(funcall (cdr slot) args)
 	(format *error-output* "Command not found: ~a~%" command))))
 
+(defun parse-options (options)
+  (mapcar
+   (lambda (s)
+     (unless (and (> (length s) 1) (char= (char s 0) #\-))
+       (error "Invalid argument: ~A" s))
+     (let* ((body (subseq s 1))
+            (eq-pos (position #\= body)))
+       (if eq-pos
+           (cons (intern (string-upcase (subseq body 0 eq-pos)) :keyword)
+                 (subseq body (1+ eq-pos)))
+           (cons (intern (string-upcase body) :keyword)
+                 t))))
+   options))
+
+(defun collect-global-options (args)
+  (loop for rest on args
+        while (and rest (char= (char (car rest) 0) #\-))
+        collect (car rest) into options
+        finally (return (values options rest))))
+
+(defmacro mvb (vars form &body body)
+  `(multiple-value-bind ,vars ,form ,@body))
+
+(defun process-string-args (args)
+  (multiple-value-bind (opts args) (collect-global-options args)
+    (let* ((opts (parse-options opts))
+           (options:*data-dir* (or (cdr (assoc :data-dir opts)) options:*data-dir*)))
+      (dispatch args))))
+
 (defun main ()
-  (let ((exe (car sb-ext:*posix-argv*))
-	(command-and-args (cdr sb-ext:*posix-argv*)))
+  (let ((exe (car sb-ext:*posix-argv*)))
     (declare (ignore exe))
-    (dispatch command-and-args)))
+    (process-string-args (cdr sb-ext:*posix-argv*))))
+
+(defun read-dispatch (stream subchar arg)
+  (declare (ignore subchar arg))
+  (let ((args (read-delimited-list #\; stream t)))
+    `(dispatch
+      ',(mapcar (lambda (s) (string s)) args))))
+
+(defun read->main (stream subchar arg)
+  (declare (ignore subchar arg))
+  (let ((args (read-delimited-list #\; stream t)))
+    `(process-string-args
+      ',(mapcar (lambda (s) (string s)) args))))

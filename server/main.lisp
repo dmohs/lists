@@ -1,11 +1,12 @@
 (load (merge-pathnames #p"quicklisp/setup.lisp"
                         (user-homedir-pathname)))
 (let ((*standard-output* (make-broadcast-stream)))
-  (ql:quickload '(:cl-json :ironclad :trivial-utf-8)))
+  (ql:quickload '(:cl-json :ironclad :trivial-utf-8 :sqlite)))
 
-(load "data.lisp")
 (load "utils.lisp")
+(load "options.lisp")
 (load "verhoeff.lisp")
+(load "storage.lisp")
 (load "package.lisp")
 (load "req.lisp")
 (load "http.lisp")
@@ -13,7 +14,7 @@
 (load "challenge.lisp")
 (load "handle-get-list.lisp")
 (load "ui.lisp")
-(load "server-queue.lisp")
+(load "server.lisp")
 (load "commands.lisp")
 
 ;(ql:quickload :slynk)
@@ -26,13 +27,8 @@
     (add-package-local-nickname :lsc :lists-server.commands :cl-user)
     (add-package-local-nickname :utils :lists-server.utils :cl-user)))
 
-(defun read-dispatch (stream subchar arg)
-  (declare (ignore subchar arg))
-  (let ((args (read-delimited-list #\; stream t)))
-    `(lists-server.commands:dispatch
-      ',(mapcar (lambda (s) (string s)) args))))
-
-(set-dispatch-macro-character #\# #\d #'read-dispatch)
+(set-dispatch-macro-character #\# #\d #'lists-server.commands:read-dispatch)
+(set-dispatch-macro-character #\# #\c #'lists-server.commands:read->main)
 
 (defun fatal-error-handler (condition hook)
   (declare (ignore hook))
@@ -59,6 +55,7 @@
         (declare (ignore c h))
         (invoke-restart 'abort)))
 
+#+(or)
 (setf *debugger-hook*
       (lambda (condition hook)
         (declare (ignore hook))
