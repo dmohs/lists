@@ -1,4 +1,4 @@
 podman run --replace -d --name lists-service \
        --net lists-service-net \
-       -v /mnt/data:/data \
+       -v /mnt/data/lists:/data \
        lists-service
