@@ -53,7 +53,7 @@
                (ip (or (cdr (assoc "X-Forwarded-For" (req-headers req) :test #'equalp))
                        (when client-address (ipv4-octets-to-string client-address)))))
             (format t "~a: ~a ~a ~a~%" req-id ip method path)
-            (req-log req "headers: ~a" (req-headers req))
+            ;; (req-log req "headers: ~a" (req-headers req))
             (restart-case
                 (dispatch req)
               (continue ()
