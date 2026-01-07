@@ -37,14 +37,29 @@
               (finish-401-unauthorized stream "Incorrect PoW value.")
               nil)))))
 
-(defun handle-get-list (req list-id)
-  (if (eq :get (req-method req))
-      (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-        (if-let (list (storage:read-list list-id))
-            (finish-http-stream (req-stream req) :body list
-                                :encode :json)
-          (finish-404-not-found req)))
-      (finish-405-method-not-allowed (req-stream req))))
+(defmacro with-method-or-405 ((req method) &body body)
+  `(if (eq ,method (req-method ,req))
+       (progn
+         ,@body
+         t) ; This has been handled.
+       (finish-405-method-not-allowed (req-stream ,req))))
+
+(defun handle-get-or-create-list (req list-id)
+  (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
+    (case (req-method req)
+      (:get
+       (multiple-value-bind (l exists?) (storage:read-list list-id)
+         (if exists?
+             (finish-http-stream (req-stream req) :body (apply #'vector l)
+                                 :encode :json)
+             (finish-404-not-found req))))
+      (:post
+       (let ((created? (storage:create-db list-id)))
+         (declare (ignore created?))
+         (finish-201-created (req-stream req))))
+      (t (finish-405-method-not-allowed (req-stream req)))))
+  t)
+      
 
 (defun read-content-length (headers)
   (let ((cls (cdr (assoc "content-length" headers :test #'equalp))))
@@ -227,7 +242,7 @@
         (let ((list-id (string-join groups "-")))
           (if (verhoeff:valid-p list-id)
               (if (= (list-id-length) (length relpath))
-                  (handle-get-list
+                  (handle-get-or-create-list
                    (advance-path-index req (+ (length "/api/") (list-id-length)))
                    list-id)
                   (if (char= (char relpath (list-id-length)) #\/)

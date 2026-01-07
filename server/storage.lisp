@@ -23,8 +23,12 @@
 (defun create-db (list-id)
   (let ((dbp (db-path list-id)))
     (ensure-directories-exist dbp)
-    (sqlite:with-open-database (db dbp)
-      (sqlite:execute-non-query db (read-file "schema.sql")))))
+    (if (probe-file dbp)
+        nil
+        (progn
+          (sqlite:with-open-database (db dbp)
+            (sqlite:execute-non-query db (read-file "schema.sql")))
+          t))))
 
 (defun add (db label &key (gap 1000000000))
   (let ((new-order (sqlite:execute-single
@@ -101,9 +105,18 @@ returning ord
     (list 'd label new-order)))
 
 (defun del (db label)
-  (sqlite:execute-non-query db "delete from list where label=?" label)
-  (list 'x label))
+  (let ((deleted? (sqlite:execute-single
+                   db "delete from list where label=? returning 1" label)))
+    (list 'x label deleted?)))
 
 (defun read-list (list-id)
-  (with-open-list-db (db list-id)
-    (sqlite:execute-to-list db "select status,ord,label from list order by ord")))
+  (handler-case
+      (with-open-list-db (db list-id)
+        (values
+         (sqlite:execute-to-list
+          db "select status,ord,label from list order by ord")
+         t))
+    (sqlite:sqlite-error (e)
+      (if (eq :cantopen (sqlite:sqlite-error-code e))
+          (values nil nil)
+          (error e)))))
