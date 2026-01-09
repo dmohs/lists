@@ -112,6 +112,7 @@ const deleteCheckedItems = () => {
   if (labels.length < 2 || confirm()) {
     postChanges(labels.map(l => ['x', l]));
     qsa('.list-item.checked').map(el => { el.remove(); });
+    toggleDeleteButton();
   }
 }
 
