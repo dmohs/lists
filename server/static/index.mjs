@@ -1,69 +1,12 @@
-// Detect coarse (finger) vs fine (mouse) pointer
-const isCoarse = window.matchMedia('(pointer: coarse)').matches;
-const isFine   = window.matchMedia('(pointer: fine)').matches;
+import * as eh from './error-handling.mjs';
+import * as ch from './challenge.mjs';
+import {log} from './log.mjs';
+import * as l from './log.mjs';
+import {isString, qid, qs, qsa} from './utils.mjs';
+import * as u from './utils.mjs';
 
-// Detect hover capability
-const canHover = window.matchMedia('(hover: hover)').matches;
-const cannotHover = window.matchMedia('(hover: none)').matches;
-
-const listId = window.location.pathname.split('/').slice(-1)[0]
-document.title = 'List '+listId;
-let pow = undefined;
-
-const isString = s => {
-  return (typeof s === 'string' || s instanceof String)
-}
-
-const qsOrThrow = s => {
-  const el = document.querySelector(s);
-  if (el === null) { throw new Error('No element found for selector \''+s+'\'') }
-  return [el];
-}
-
-const qs = qsOrThrow;
-
-const qsOrIgnore = s => {
-  const el = document.querySelector(s);
-  if (el === null) { return [] }
-  return [el];
-}
-
-const log = (msg) => {
-  qsOrThrow('#log').map(el => {
-    const s = isString(msg) ? msg : JSON.stringify(msg)
-    el.appendChild(new Text(s))
-    el.scrollTop = el.scrollHeight
-  })
-}
-const logn = (msg) => {
-  log(msg)
-  log('\n')
-}
-
-const solveChallenge = async (challenge, difficulty) => {
-  const maxAttemptCount = 1000
-  logn('solveChallenge: '+challenge+', difficulty: '+difficulty
-       +', max attempts: '+maxAttemptCount);
-  const encoder = new TextEncoder()
-  const crypto = window.crypto.subtle
-  const attempt = suffix => new Promise((res, rej) =>
-    crypto.digest('SHA-256', encoder.encode(challenge+suffix))
-      .then(hash => new Uint8Array(hash).toHex())
-      .then(solution => {
-        logn('attempt '+suffix+': '+solution)
-        if (solution.startsWith('0'.repeat(difficulty))) {
-          logn('solveChallenge: solved after '+suffix+' attempts.')
-          res(suffix)
-        } else {
-          res(null)
-        }
-      }))
-  for (let i = 1; i <= maxAttemptCount; ++i) {
-    const solution = await attempt(i)
-    if (solution) { return solution; }
-  }
-  throw new Error('No solution found after '+maxAttemptCount+' attempts')
-}
+const gap = 1_000_000_000;
+let pow = null;
 
 const toggleDeleteButton = () => {
   const btn = document.getElementById('delete-btn');
@@ -89,9 +32,10 @@ const renderListItem = item => {
 
 const renderList = list => {
   const asText = list.map(item => (item[0] === 'c' ? 'X' : '_')+' '+item[2]).join('\n');
-  [document.querySelector('#list')].map(el => {
-    list.map(item => el.appendChild(renderListItem(item)))
-  })
+  qs('#list').map(el => {
+    list.map(item => el.appendChild(renderListItem(item)));
+  });
+  qs('.list-area').map(el => { el.classList.remove('hidden'); });
   toggleDeleteButton();
 }
 
@@ -100,22 +44,31 @@ const postChanges = changes =>
     method: 'POST',
     headers: {pow},
     body: JSON.stringify(changes)
-  }).then(r => r.json()).then(logn);
+  }).then(r => r.json()).then(log)
+  .then(changes => changes.map(c => {
+    if (c[0] === 'a') {
+      qsa('.list .list-item').map(el => {
+        if (el.querySelector('.label').textContent === c[1]) { // added label
+          el.querySelector('.order').textContent = c[2]; // new saved order
+        }
+      });
+    }
+  }));
 
 const listClickEventListener = e => {
-  const el = e.target.closest('.list .list-item'+(isFine ? ' .status' : ''))
+  const el = e.target.closest('.list .list-item'+(u.isPointerFine() ? ' .status' : ''))
   if (!el) { return; }
   const listItem = el.closest('.list .list-item');
   const checked = listItem.classList.contains('checked');
   const labelEl = listItem.querySelector('.label');
   const label = labelEl.textContent.trim();
   if (checked) {
-    logn('X->_ '+label);
+    log('X->_ '+label);
     listItem.classList.remove('checked');
     listItem.classList.add('unchecked');
     postChanges([['s', label, 'u']]);
   } else {
-    logn('_->X '+label);
+    log('_->X '+label);
     listItem.classList.remove('unchecked');
     listItem.classList.add('checked');
     postChanges([['s', label, 'c']]);
@@ -123,120 +76,102 @@ const listClickEventListener = e => {
   toggleDeleteButton();
 }
 
-const displayAddItemPanel = () => {
+const showAddItemPanel = () => {
   qs('.btn.add').map(el => el.classList.add('hidden'));
-  [document.querySelector('#add-item')].map(el => {
+  qid('add-item').map(el => {
     el.classList.remove('hidden');
-    [el.querySelector('input')].map(el => el.select());
+    qs('input').map(el => el.select());
   });
 }
 
+const hideAddItemPanel = () => {
+  qid('add-item').map(el => { el.classList.add('hidden') });
+  qs('.btn.add').map(el => { el.classList.remove('hidden') });
+}
+
 const maxOrder = () =>
-      Math.max(...[...document.querySelectorAll('.list .list-item .order')]
-               .map(el => parseFloat(el.textContent)))
+      Math.max(...qsa('.list .list-item .order')
+               .map(el => parseFloat(el.textContent))) ?? 0;
 
 const addItem = inputEl => {
   const label = inputEl.value.trim();
   if (label === '') {
-    qs('#add-item').map(el => { el.classList.add('hidden') });
-    qs('.btn.add').map(el => { el.classList.remove('hidden') });
+    hideAddItemPanel();
     return;
   }
   qs('#list').map(el =>
-    el.appendChild(renderListItem(['u', Math.min(maxOrder(), 0) + 1, label])));
+    el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
   inputEl.value = '';
   postChanges([['a', label]])
 }
 
 const deleteCheckedItems = () => {
-  const labels = [...document.querySelectorAll('.list-item.checked')]
+  const labels = qsa('.list-item.checked')
         .map(el => el.querySelector('.label').textContent.trim());
-  if (window.confirm('Delete '+labels.length+' checked items?')) {
+  const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
+  if (labels.length < 2 || confirm()) {
     postChanges(labels.map(l => ['x', l]));
-    [...document.querySelectorAll('.list-item.checked')].map(el => { el.remove(); });
+    qsa('.list-item.checked').map(el => { el.remove(); });
   }
 }
 
+const apiDelayMs = 0;
+const delay = ms => new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
+const fetchApi = (path, fetchArgs) =>
+      delay(apiDelayMs)
+      .then(_ => fetch('/api/'+listId+(path ?? ''), fetchArgs));
+const fetchList = () =>
+      pow
+      ? fetchApi('', {headers: {pow}})
+      .then(r => {
+        if(r.status === 200) { return r.json(); }
+        if(r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
+          pow = null;
+          return fetchList();
+        }
+        return null;
+      })
+      : fetchApi('/challenge').then(r => r.json())
+      .then(({challenge, difficulty}) => ch.solve(challenge, difficulty))
+      .then(solution => { pow = solution; })
+      .then(_ => fetchList())
+
 const main = () => {
   document.getElementById('list-title').textContent = 'List '+listId;
-  logn({isCoarse, isFine, canHover, cannotHover});
+
+  l.addListeners();
+  log({
+    coarsePointer: u.isPointerCoarse(),
+    finePointer: u.isPointerFine(),
+    canHover: u.canHover(),
+    cannotHover: u.cannotHover()
+  });
 
   document.documentElement.style.visibility = 'visible';
-  const fetchList = (suffix, fetchArgs) => fetch('/api/'+listId+(suffix ?? ''), fetchArgs)
-  fetchList('/challenge').then(r => r.json())
-    .then(({challenge, difficulty}) => solveChallenge(challenge, difficulty))
-    .then(solution => { pow = solution; return solution; })
-    .then(solution => fetchList(null, {headers: {pow: solution}})).then(r => r.json())
-    .then(list => renderList(list));
+  fetchList().then(renderList);
   [document.querySelector('.list')].map(el => {
     el.addEventListener('click', listClickEventListener)
   });
   qs('.btn.add').map(el => {
-    el.addEventListener('click', e => { displayAddItemPanel() })
+    el.addEventListener('click', e => { showAddItemPanel() })
   });
   qs('#add-item input').map(el => {
-    // el.addEventListener('keydown', e => logn({key: e.key, keyCode: e.keyCode}))
+    // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
     el.addEventListener('keydown', e => {
       if (e.keyCode === 13) { // Enter
         addItem(e.target)
+      } else if (e.keyCode === 27) { // Escape
+        hideAddItemPanel();
       }
     })
   });
   qs('.btn.delete').map(el => {
     el.addEventListener('click', e => { deleteCheckedItems() })
   });
-  document.getElementById('show-logs').addEventListener('click', e => {
-    document.getElementById('log').classList.remove('hidden');
-    document.getElementById('show-logs').classList.add('hidden');
-    document.getElementById('hide-logs').classList.remove('hidden');
-  });
-  document.getElementById('hide-logs').addEventListener('click', e => {
-    document.getElementById('log').classList.add('hidden');
-    document.getElementById('hide-logs').classList.add('hidden');
-    document.getElementById('show-logs').classList.remove('hidden');
-  });
 }
+
+const listId = window.location.pathname.split('/').slice(-1)[0]
+document.title = 'List '+listId;
 
 // document.addEventListener('DOMContentLoaded', main)
 window.addEventListener('load', main)
-
-
-
-// Root-level error capture for both sync and async errors
-function installRootErrorHandler() {
-
-  function formatError(err) {
-    if (err instanceof Error) {
-      return `${err.name}: ${err.message}\n${err.stack || ""}`;
-    }
-    try {
-      return JSON.stringify(err);
-    } catch {
-      return String(err);
-    }
-  }
-
-  // Synchronous errors
-  window.onerror = function (message, source, lineno, colno, error) {
-    logn(formatError(error ?? message));
-    return false; // allow default logging
-  };
-
-  // Unhandled promise rejections
-  window.onunhandledrejection = function (event) {
-    logn(formatError(event.reason));
-  };
-}
-
-installRootErrorHandler();
-
-const testErrorHandling = () => {
-  setTimeout(() => {
-    throw new Error("Boom (sync via timer)");
-  }, 0);
-
-  setTimeout(() => {
-    Promise.reject(new Error("Boom (async rejection)"));
-  }, 0);
-}
-// testErrorHandling()

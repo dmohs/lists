@@ -1,0 +1,33 @@
+export const isString = s => {
+  return (typeof s === 'string' || s instanceof String);
+}
+
+export const qs = s => {
+  const el = document.querySelector(s);
+  if (el === null) { throw new Error('No element found for selector \''+s+'\'') }
+  return [el];
+}
+
+export const qsOrThrow = qs;
+
+export const qsOrIgnore = s => {
+  const el = document.querySelector(s);
+  if (el === null) { return [] }
+  return [el];
+}
+
+export const qsa = s => [...document.querySelectorAll(s)];
+
+export const qid = id => {
+  const el = document.getElementById(id);
+  if (el === null) { throw new Error('No element found with ID \''+id+'\'') }
+  return [el];
+}
+
+// Detect coarse (finger) vs fine (mouse) pointer
+export const isPointerCoarse = () => window.matchMedia('(pointer: coarse)').matches;
+export const isPointerFine = () => window.matchMedia('(pointer: fine)').matches;
+
+// Detect hover capability
+export const canHover = () => window.matchMedia('(hover: hover)').matches;
+export const cannotHover = () => window.matchMedia('(hover: none)').matches;

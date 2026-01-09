@@ -7,6 +7,7 @@
     ((string-ends-with-p pathname ".css") "text/css")
     ((string-ends-with-p pathname ".ico") "image/x-icon")
     ((string-ends-with-p pathname ".html") "text/html")
+    ((string-ends-with-p pathname ".svg") "image/svg+xml")
     (t "text/plain")))
 
 (defun finish-http-with-file (req pathname &key (buffer-size 8192))
@@ -17,7 +18,7 @@
                         :element-type etype)
       (let ((len (file-length in)))
         (->! (req-stream req) respond-200-ok
-             (http-write-ln (format nil "content-type: ~a"
+             (http-write-ln (format nil "content-type: ~a; charset=utf-8"
                                     (content-type-from-ext pathname)))
              (h-content-length len)
              h-close

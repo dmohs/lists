@@ -55,6 +55,9 @@
 (defun h-close (stream)
   (http-write-ln stream "connection: close"))
 
+(defun h-error-code (stream code)
+  (http-write-ln stream (format nil "error-code: ~(~a~)" code)))
+
 (defun h-end (stream)
   (http-write-ln stream ""))
 
@@ -112,14 +115,16 @@
        (http-write-str message)
        finish-output))
 
-(defun finish-401-unauthorized (stream &optional (message "Unauthorized."))
-  (->! stream respond-401-unauthorized
-       h-text/plain
-       (h-content-length (length message))
-       h-close
-       h-end
-       (http-write-str message)
-       finish-output))
+(defun finish-401-unauthorized (stream &key code (message "Unauthorized."))
+  (flet ((maybe-code (s) (when code (h-error-code s code))))
+    (->! stream respond-401-unauthorized
+         h-text/plain
+         (h-content-length (length message))
+         maybe-code
+         h-close
+         h-end
+         (http-write-str message)
+         finish-output)))
 
 (defun finish-404-not-found (req)
   (req-log req "404 Not found")

@@ -25,17 +25,15 @@
       (let ((*package* (symbol-package 'read-list)))
 	(read stream)))))
 
-(defun pow-valid-or-401 (headers stream list-id)
+(defun pow-valid-p (headers list-id)
   (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
     (if (not pow)
-        (progn
-          (finish-401-unauthorized stream "Missing PoW header.")
-          nil)
-        (if (challenge-response-suffix-valid-p list-id pow)
-            t
-            (progn
-              (finish-401-unauthorized stream "Incorrect PoW value.")
-              nil)))))
+        (values nil :missing)
+        (if (and
+             (not (string= "invalid" pow)) ; allow for testing
+             (challenge-response-suffix-valid-p list-id pow))
+            (values t nil)
+            (values nil :invalid)))))
 
 (defmacro with-method-or-405 ((req method) &body body)
   `(if (eq ,method (req-method ,req))
@@ -45,20 +43,27 @@
        (finish-405-method-not-allowed (req-stream ,req))))
 
 (defun handle-get-or-create-list (req list-id)
-  (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-    (case (req-method req)
-      (:get
-       (multiple-value-bind (l exists?) (storage:read-list list-id)
-         (if exists?
-             (finish-http-stream (req-stream req) :body (apply #'vector l)
-                                 :encode :json)
-             (finish-404-not-found req))))
-      (:post
-       (let ((created? (storage:create-db list-id)))
-         (declare (ignore created?))
-         (finish-201-created (req-stream req))))
-      (t (finish-405-method-not-allowed (req-stream req)))))
-  t)
+  (multiple-value-bind (valid? ireason) (pow-valid-p (req-headers req) list-id)
+    (if valid?
+        (case (req-method req)
+          (:get
+           (multiple-value-bind (l exists?) (storage:read-list list-id)
+             (if exists?
+                 (finish-http-stream (req-stream req) :body (apply #'vector l)
+                                     :encode :json)
+                 (finish-404-not-found req))))
+          (:post
+           (let ((created? (storage:create-db list-id)))
+             (declare (ignore created?))
+             (finish-201-created (req-stream req))))
+          (t (finish-405-method-not-allowed (req-stream req))))
+        (finish-401-unauthorized
+         (req-stream req)
+         :code (case ireason (:missing :pow-missing) (:invalid :pow-invalid))
+         :message (case ireason
+                    (:missing "Missing PoW header.")
+                    (:invalid "Incorrect PoW value.")))))
+  t) ; valid path, so no 404
       
 
 (defun read-content-length (headers)

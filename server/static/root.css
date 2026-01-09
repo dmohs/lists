@@ -14,11 +14,10 @@
   }
 }
 
-/*
-html {
-  visibility: visible;
+:root {
+  --margin: 4px;
+  --bgcolor: #111;
 }
-*/
 
 *,
 *::before,
@@ -30,6 +29,7 @@ html, body {
   margin: 0;
   padding: 0;
   font-size: calc(1rem * var(--scale));
+  color-scheme: dark;
 }
 
 body {
@@ -39,6 +39,13 @@ body {
   font-feature-settings: "liga" 1, "calt" 1;
   color: #fdfdfd;
   background: #111;
+}
+
+svg {
+  fill: #fdfdfd;
+}
+button:is(:disabled) svg {
+  fill: graytext;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -57,4 +64,8 @@ input, button, textarea, select {
 
 .hidden {
   display: none;
+}
+
+body > div {
+  margin: var(--margin);
 }
