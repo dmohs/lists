@@ -12,12 +12,6 @@
         (m (cadr *list-groups*)))
     (+ (* m n) (sep-count))))
 
-(defun read-list-v1 (list-id)
-  (when-let (list-str (read-file (string-concat "data/" list-id ".txt")))
-      (let ((lines (string-split list-str)))
-	(mapcar #'(lambda (line) (string-split line :split-ch #\Space))
-		lines))))
-
 (defun read-list (list-id)
   (with-open-file (stream (string-concat "data/" list-id ".lisp")
 			  :if-does-not-exist nil)
@@ -111,76 +105,6 @@
 	  (json:decode-json-from-string
 	   (read-http-stream (or (read-content-length headers) 0) stream))))
   
-
-(defun apply-op-add (l label)
-  (let* ((found? nil)
-	 (modified? nil)
-	 (ml (mapcar #'(lambda (e)
-			 (if (string= label (caddr e))
-			     (progn
-			       (setf found? t)
-			       (if (eq 'd (car e))
-				   (progn
-				     (setf modified? t)
-				     (apply #'list 'u (cdr e)))
-				   e))
-			     e))
-		     l)))
-    (if found?
-	(if modified?
-	    (values ml (list 'a label 'u))
-	    (values l (list 'a label nil)))
-	(values
-	 (append
-	  l
-	  (list (list 'u (if l (+ (apply #'max (mapcar #'cadr l)) 0.01) 0.01) label)))
-	 (list 'a label 'a)))))
-
-(defun apply-op-set-status (l label status)
-  (let ((ssym (intern (string-upcase status)))
-	(modified? nil))
-    (values
-     (mapcar #'(lambda (e)
-		 (if (equal label (caddr e))
-		     (progn
-		       (setf modified? t)
-		       (apply #'list ssym (cadr e) (cddr e)))
-		     e))
-	     l)
-     (list 's label ssym (when modified? 's)))))
-
-(defun apply-op-set-order (l label order)
-  (let ((modified? nil))
-    (values
-     (mapcar #'(lambda (e)
-		 (if (equal label (caddr e))
-		     (progn
-		       (setf modified? t)
-		       (apply #'list (car e) (read-string order) (cddr e)))
-		     e))
-	     l)
-     (list 'o label order (when modified? 'o)))))
-
-(defun apply-op-delete (l label)
-  (let ((modified? (find label l :test #'string= :key #'caddr)))
-    (values
-     (delete label l :test #'equal :key #'caddr)
-     (list 'x label (when modified? 'x)))))
-
-(defun apply-changes-v1 (l changes)
-  (let ((results '()))
-    (dolist (op changes)
-      (destructuring-bind (op-id label &rest args) op
-	(multiple-value-bind (modified-list result)
-	    (case op-id
-	      (a (apply-op-add l label))
-	      (s (apply #'apply-op-set-status l label args))
-	      (o (apply #'apply-op-set-order l label args))
-	      (x (apply-op-delete l label)))
-	  (setf l modified-list)
-	  (push result results))))
-    (values (sort l #'< :key #'cadr) (nreverse results))))
-
 (defun apply-changes (list-id changes)
   (storage:with-open-list-db (db list-id)
     (let ((results '()))
