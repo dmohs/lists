@@ -19,6 +19,20 @@
       (let ((*package* (symbol-package 'read-list)))
 	(read stream)))))
 
+(defun pow-valid-or-401 (headers stream list-id)
+  (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
+    (if (not pow)
+        (progn
+          (finish-401-unauthorized
+           stream :code :pow-missing :message "Missing PoW header.")
+          nil)
+        (if (challenge-response-suffix-valid-p list-id pow)
+            t
+            (progn
+              (finish-401-unauthorized
+               stream :code :pow-invalid :message "Incorrect PoW value.")
+              nil)))))
+
 (defun pow-valid-p (headers list-id)
   (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
     (if (not pow)
@@ -119,12 +133,6 @@
              (x (storage:del db label)))
            results)))
       (nreverse results))))
-
-(defun write-list (xs stream)
-  (let ((fxs (mapcar #'(lambda (x)
-			 (format nil "(~a ~s ~s)" (car x) (cadr x) (caddr x)))
-		     xs)))
-    (format stream "(~a)~%" (string-join fxs (format nil "~% ")))))
 
 (defun handle-post-list-changes (req list-id)
   (if (eq :post (req-method req))
