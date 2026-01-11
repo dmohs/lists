@@ -2,21 +2,46 @@
   (:use :cl :sb-bsd-sockets :lists-server.utils)
   (:export start-tcp-server start-tcp-server-thread))
 (in-package :lists.server)
+(require :sb-concurrency)
 
-(defvar *queue* '())
-(defvar *queue-lock* (sb-thread:make-mutex :name "queue-lock"))
-(defvar *queue-wq* (sb-thread:make-waitqueue :name "queue-waitqueue"))
+(defstruct ip-addr version addr)
 
-(defun enqueue-capair (capair)
-  (sb-thread:with-mutex (*queue-lock*)
-    (setf *queue* (nconc *queue* (list capair)))
-    (sb-thread:condition-notify *queue-wq*)))
+(defvar *ip-mailbox* (sb-concurrency:make-mailbox))
+(defvar *ip->requests* (make-hash-table :test #'equalp))
+(defvar *ip-lock* (sb-thread:make-mutex :name "ip-map-lock"))
 
-(defun dequeue-capair ()
-  (sb-thread:with-mutex (*queue-lock*)
-    (loop while (null *queue*)
-          do (sb-thread:condition-wait *queue-wq* *queue-lock*))
-    (pop *queue*)))
+(defun enqueue-client (ip-addr req-id sock stream)
+  (let ((client (list req-id sock stream))
+        (enqueue-ip? nil))
+    (sb-thread:with-mutex (*ip-lock*)
+      (multiple-value-bind (requests present?)
+          (gethash ip-addr *ip->requests*)
+        (if present?
+            ;; IP already scheduled
+            (setf (gethash ip-addr *ip->requests*)
+                  (nconc requests (list client)))
+            ;; First request for this IP
+            (progn
+              (setf (gethash ip-addr *ip->requests*)
+                    (list client))
+              (setf enqueue-ip? t)))))
+    (when enqueue-ip?
+      (sb-concurrency:send-message *ip-mailbox* ip-addr))))
+
+(defun dequeue-client ()
+  (let ((ip-addr (sb-concurrency:receive-message *ip-mailbox*)))
+    (sb-thread:with-mutex (*ip-lock*)
+      (let* ((requests (gethash ip-addr *ip->requests*))
+             (client (pop requests)))
+        (destructuring-bind (req-id sock stream) client
+          (if requests
+              ;; More work for this IP: reschedule it
+              (progn
+                (setf (gethash ip-addr *ip->requests*) requests)
+                (sb-concurrency:send-message *ip-mailbox* ip-addr))
+              ;; IP drained
+              (remhash ip-addr *ip->requests*))
+          (values ip-addr req-id sock stream))))))
 
 (defconstant +seconds-per-day+ 86400)
 
@@ -30,8 +55,8 @@
 
 (defun worker-loop ()
   (loop
-   (destructuring-bind (client-sock . (req-id ip stream)) (dequeue-capair)
-     (declare (ignore client-sock))
+   (multiple-value-bind (ip-addr req-id sock stream) (dequeue-client)
+     (declare (ignore ip-addr sock)) ; TODO
      (handler-case
          (handler-bind
              ((serious-condition
@@ -42,12 +67,12 @@
                  (sb-debug:print-backtrace :stream *standard-output*)
                  (finish-output *standard-output*))))
            (unwind-protect
-                (lists-server::handle-request req-id ip stream)
+                (lists-server::handle-request req-id stream)
              (close stream)))
        (serious-condition ()
          (format t "~a: <<<<<ERROR. See stack trace.~%" req-id))))))
 
-(defvar *socket-listen-count* 5) ; TODO: Pick this intelligently
+(defvar *socket-listen-count* 128) ; TODO: Pick this intelligently
 (defvar *thread-count* 1)
 
 (defun create-and-bind-tcp-socket (port)
@@ -123,6 +148,10 @@
                     groups)))
       (string-join groups*))))
 
+(defun format-ip-addr (ip-addr)
+  (funcall (if (= 4 (ip-addr-version ip-addr)) #'format-ipv4 #'format-ipv6)
+           (ip-addr-addr ip-addr)))
+
 (defun read-proxy-protocol-v2 (stream)
   ;; https://github.com/haproxy/haproxy/blob/master/doc/proxy-protocol.txt
   ;; Bytes 15-16 are the address length in bytes in network endian order.
@@ -134,40 +163,49 @@
           (when (= addrlen (read-sequence abuf stream))
             (let* ((proto (case addrlen (12 :ipv4) (36 :ipv6) (216 :usock)))
                    (srca (case proto
-                           (:ipv4 (format-ipv4 (uint-from-buffer 32 abuf 0)))
-                           (:ipv6 (format-ipv6 (uint-from-buffer 128 abuf 0)))))
+                           (:ipv4 (uint-from-buffer 32 abuf 0))
+                           (:ipv6 (uint-from-buffer 128 abuf 0))))
                    (dsta (case proto
-                           (:ipv4 (format-ipv4 (uint-from-buffer 32 abuf 4)))
-                           (:ipv6 (format-ipv6 (uint-from-buffer 128 abuf 16)))))
+                           (:ipv4 (uint-from-buffer 32 abuf 4))
+                           (:ipv6 (uint-from-buffer 128 abuf 16))))
                    (srcp (case proto
                            (:ipv4 (uint-from-buffer 16 abuf 8))
                            (:ipv6 (uint-from-buffer 16 abuf 32))))
                    (dstp (case proto
                            (:ipv4 (uint-from-buffer 16 abuf 10))
                            (:ipv6 (uint-from-buffer 16 abuf 34)))))
-              `((:src-addr . ,srca) (:dst-addr . ,dsta)
+              `((:proto ,proto)
+                (:src-addr . ,srca) (:dst-addr . ,dsta)
                 (:src-port . ,srcp) (:dst-port . ,dstp)))))))))
 
 (defun start-tcp-server (port &key proxy-protocol)
+  (declare (ignore proxy-protocol)) ; TODO
   (let ((socket (create-and-bind-tcp-socket port)))
     (dotimes (i *thread-count*)
       (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
     (loop
      (multiple-value-bind (client-sock client-address) (socket-accept socket)
+       (declare (ignore client-address)) ; TODO
        (let* ((req-id (compute-request-id))
               (csstream (sock-make-stream client-sock))
               (client-ip
-               (case proxy-protocol
-                 ((nil) (ipv4-octets-to-string client-address))
-                 (:v1 (cdr (assoc :src-addr (read-proxy-protocol-v1 csstream))))
-                 (:v2 (cdr (assoc :src-addr (read-proxy-protocol-v2 csstream)))))))
+               (let* ((addr-info (read-proxy-protocol-v2 csstream))
+                      (src-addr (cdr (assoc :src-addr addr-info))))
+                 (if (eq :ipv4 (car (assoc :proto addr-info)))
+                     (make-ip-addr :version 4 :addr src-addr)
+                     (make-ip-addr :version 6 :addr src-addr)))))
+               ;; (case proxy-protocol
+                 ;; ((nil) (ipv4-octets-to-string client-address))
+                 ;; (:v1 (cdr (assoc :src-addr (read-proxy-protocol-v1 csstream))))
+                 ;; (:v2 (cdr (assoc :src-addr (read-proxy-protocol-v2 csstream)))))))
          (if (not client-ip)
              (progn
                (format t "~a: Failed to find client IP~%" req-id)
-               (close csstream))
+               (close csstream)
+               (sb-bsd-sockets:socket-close client-sock))
              (progn
-               (format t "~a: ~a~%" req-id client-ip)
-               (enqueue-capair (cons client-sock (list req-id client-ip csstream))))))))))
+               (format t "~a: ~a~%" req-id (format-ip-addr client-ip))
+               (enqueue-client client-ip req-id client-sock csstream))))))))
 
 (defun start-tcp-server-thread (&rest args)
   (sb-thread:make-thread (lambda () (apply #'start-tcp-server args))

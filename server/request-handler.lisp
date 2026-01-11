@@ -36,13 +36,13 @@
 	    do (push (split-header line) headers-acc))
       (nreverse headers-acc)))
 
-(defun handle-request (req-id ip stream)
+(defun handle-request (req-id stream)
   (if-let (line (read-line-octets stream))
       (multiple-value-bind (method path version) (parse-request-line line)
         (let* ((req (make-req :id req-id
                               :method method :full-path path :http-version version
                               :headers (read-headers stream)
-                              :stream stream :client-ip ip)))
+                              :stream stream)))
           (format t "~a: ~a ~a~%" req-id method path)
           (req-log req "headers: ~a" (req-headers req))
           (dispatch req)))
