@@ -44,6 +44,6 @@
                               :headers (read-headers stream)
                               :stream stream)))
           (format t "~a: ~a ~a~%" req-id method path)
-          (req-log req "headers: ~a" (req-headers req))
+          ;; (req-log req "headers: ~a" (req-headers req))
           (dispatch req)))
     (format t "~a: Empty request.~%" req-id)))

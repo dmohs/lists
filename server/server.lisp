@@ -6,42 +6,54 @@
 
 (defstruct ip-addr version addr)
 
+(defparameter +max-requests-per-ip+ 100)
+(defparameter +max-active-ips+ 1000)
+(defvar +active-ip-count+ 0)
+
 (defvar *ip-mailbox* (sb-concurrency:make-mailbox))
 (defvar *ip->requests* (make-hash-table :test #'equalp))
 (defvar *ip-lock* (sb-thread:make-mutex :name "ip-map-lock"))
 
-(defun enqueue-client (ip-addr req-id sock stream)
+(defun enqueue-client (ip req-id sock stream)
   (let ((client (list req-id sock stream))
-        (enqueue-ip? nil))
+        (enqueue-ip? nil)
+        (reject-reason nil))
     (sb-thread:with-mutex (*ip-lock*)
-      (multiple-value-bind (requests present?)
-          (gethash ip-addr *ip->requests*)
-        (if present?
-            ;; IP already scheduled
-            (setf (gethash ip-addr *ip->requests*)
-                  (nconc requests (list client)))
-            ;; First request for this IP
-            (progn
-              (setf (gethash ip-addr *ip->requests*)
-                    (list client))
-              (setf enqueue-ip? t)))))
-    (when enqueue-ip?
-      (sb-concurrency:send-message *ip-mailbox* ip-addr))))
+      (multiple-value-bind (requests present?) (gethash ip *ip->requests*)
+        (cond
+          (present?
+           (if (>= (length requests) +max-requests-per-ip+)
+               (setf reject-reason :too-many-requests)
+               (setf (gethash ip *ip->requests*)
+                     (nconc requests (list client)))))
+          ((>= +active-ip-count+ +max-active-ips+)
+           (setf reject-reason :server-overloaded))
+          (t
+           (setf (gethash ip *ip->requests*) (list client))
+           (incf +active-ip-count+)
+           (setf enqueue-ip? t)))))
+    (cond
+      (reject-reason (values nil reject-reason))
+      (enqueue-ip?
+       (sb-concurrency:send-message *ip-mailbox* ip)
+       (values t nil))
+      (t
+       (values t nil)))))
 
 (defun dequeue-client ()
-  (let ((ip-addr (sb-concurrency:receive-message *ip-mailbox*)))
+  (let ((ip (sb-concurrency:receive-message *ip-mailbox*)))
     (sb-thread:with-mutex (*ip-lock*)
-      (let* ((requests (gethash ip-addr *ip->requests*))
+      (let* ((requests (gethash ip *ip->requests*))
              (client (pop requests)))
         (destructuring-bind (req-id sock stream) client
           (if requests
-              ;; More work for this IP: reschedule it
               (progn
-                (setf (gethash ip-addr *ip->requests*) requests)
-                (sb-concurrency:send-message *ip-mailbox* ip-addr))
-              ;; IP drained
-              (remhash ip-addr *ip->requests*))
-          (values ip-addr req-id sock stream))))))
+                (setf (gethash ip *ip->requests*) requests)
+                (sb-concurrency:send-message *ip-mailbox* ip))
+              (progn
+                (remhash ip *ip->requests*)
+                (decf +active-ip-count+)))
+          (values ip req-id sock stream))))))
 
 (defconstant +seconds-per-day+ 86400)
 
@@ -178,6 +190,23 @@
                 (:src-addr . ,srca) (:dst-addr . ,dsta)
                 (:src-port . ,srcp) (:dst-port . ,dstp)))))))))
 
+(defun reject-request (stream reason)
+  (ecase reason
+    (:too-many-requests
+     (write-string
+      "HTTP/1.1 429 Too Many Requests\r\n\
+Connection: close\r\n\
+Content-Length: 0\r\n\r\n"
+      stream))
+    (:server-overloaded
+     (write-string
+      "HTTP/1.1 503 Service Unavailable\r\n\
+Connection: close\r\n\
+Content-Length: 0\r\n\r\n"
+      stream)))
+  (finish-output stream)
+  (ignore-errors (close stream)))
+
 (defun start-tcp-server (port &key proxy-protocol)
   (declare (ignore proxy-protocol)) ; TODO
   (let ((socket (create-and-bind-tcp-socket port)))
@@ -205,7 +234,10 @@
                (sb-bsd-sockets:socket-close client-sock))
              (progn
                (format t "~a: ~a~%" req-id (format-ip-addr client-ip))
-               (enqueue-client client-ip req-id client-sock csstream))))))))
+               (multiple-value-bind (enqueued? reject-reason)
+                   (enqueue-client client-ip req-id client-sock csstream)
+                 (when (not enqueued?)
+                   (reject-request csstream reject-reason))))))))))
 
 (defun start-tcp-server-thread (&rest args)
   (sb-thread:make-thread (lambda () (apply #'start-tcp-server args))
