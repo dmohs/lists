@@ -150,24 +150,24 @@
 
 (defun start-tcp-server (port &key proxy-protocol)
   (let ((socket (create-and-bind-tcp-socket port)))
-   (dotimes (i *thread-count*)
-     (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
-   (loop
-    (multiple-value-bind (client-sock client-address) (socket-accept socket)
-      (let* ((req-id (compute-request-id))
-             (csstream (sock-make-stream client-sock))
-             (client-ip
-              (case proxy-protocol
-                ((nil) (ipv4-octets-to-string client-address))
-                (:v1 (cdr (assoc :src-addr (read-proxy-protocol-v1 csstream))))
-                (:v2 (cdr (assoc :src-addr (read-proxy-protocol-v2 csstream)))))))
-        (if (not client-ip)
-            (progn
-              (format t "~a: Failed to find client IP~%" req-id)
-              (close csstream))
-            (progn
-              (format t "~a: ~a~%" req-id client-ip)
-              (enqueue-capair (cons client-sock (list req-id client-ip csstream))))))))))
+    (dotimes (i *thread-count*)
+      (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
+    (loop
+     (multiple-value-bind (client-sock client-address) (socket-accept socket)
+       (let* ((req-id (compute-request-id))
+              (csstream (sock-make-stream client-sock))
+              (client-ip
+               (case proxy-protocol
+                 ((nil) (ipv4-octets-to-string client-address))
+                 (:v1 (cdr (assoc :src-addr (read-proxy-protocol-v1 csstream))))
+                 (:v2 (cdr (assoc :src-addr (read-proxy-protocol-v2 csstream)))))))
+         (if (not client-ip)
+             (progn
+               (format t "~a: Failed to find client IP~%" req-id)
+               (close csstream))
+             (progn
+               (format t "~a: ~a~%" req-id client-ip)
+               (enqueue-capair (cons client-sock (list req-id client-ip csstream))))))))))
 
 (defun start-tcp-server-thread (&rest args)
   (sb-thread:make-thread (lambda () (apply #'start-tcp-server args))
