@@ -36,27 +36,14 @@
 	    do (push (split-header line) headers-acc))
       (nreverse headers-acc)))
 
-(defun ipv4-octets-to-string (octets)
-  (format nil "~d.~d.~d.~d"
-          (aref octets 0)
-          (aref octets 1)
-          (aref octets 2)
-          (aref octets 3)))
-
-(defun handle-request (req-id client-address stream)
+(defun handle-request (req-id ip stream)
   (if-let (line (read-line-octets stream))
       (multiple-value-bind (method path version) (parse-request-line line)
         (let* ((req (make-req :id req-id
                               :method method :full-path path :http-version version
                               :headers (read-headers stream)
-                              :stream stream :client-address client-address))
-               (ip (or (cdr (assoc "X-Forwarded-For" (req-headers req) :test #'equalp))
-                       (when client-address (ipv4-octets-to-string client-address)))))
-            (format t "~a: ~a ~a ~a~%" req-id ip method path)
-            ;; (req-log req "headers: ~a" (req-headers req))
-            (restart-case
-                (dispatch req)
-              (continue ()
-                (req-log req "ERROR")
-                nil))))
+                              :stream stream :client-ip ip)))
+          (format t "~a: ~a ~a~%" req-id method path)
+          (req-log req "headers: ~a" (req-headers req))
+          (dispatch req)))
     (format t "~a: Empty request.~%" req-id)))

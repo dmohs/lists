@@ -1,0 +1,11 @@
+{
+  auto_https off
+}
+
+:8000 {
+  reverse_proxy localhost:8080 {
+    transport http {
+        proxy_protocol v2
+    }
+  }
+}

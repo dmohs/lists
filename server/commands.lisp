@@ -27,11 +27,13 @@
    (dolist (o '(options:*data-dir*))
      (format t "~a: ~a~%" o (symbol-value o)))))
 
+#|
 (add-command
  :serve
  (lambda (args)
    (declare (ignore args))
    (lists-server::start-server-thread)))
+|#
 
 (add-command
  :validate-challenge-suffix

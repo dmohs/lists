@@ -10,7 +10,8 @@
            sha256-hex
            parse-groups
            decode-url normalize-path
-           read-line-octets))
+           read-line-octets
+           partition-by))
 (in-package :lists-server.utils)
 
 (defun rfc3339dt (&optional (offset-seconds 0))
@@ -208,3 +209,22 @@
             ((= byte 13)) ; CR -> ignore
             (t
              (vector-push-extend (code-char byte) buffer))))))
+
+(defun partition-by (f list &key (test #'eql)) ; Chat GPT
+  "Split LIST into contiguous groups where F yields the same value."
+  (when list
+    (loop
+      with result = nil
+      with current-key = (funcall f (car list))
+      with current-group = (list (car list))
+      for x in (cdr list)
+      for k = (funcall f x)
+      do (if (funcall test k current-key)
+             (push x current-group)
+             (progn
+               (push (nreverse current-group) result)
+               (setf current-key k
+                     current-group (list x))))
+      finally
+        (push (nreverse current-group) result)
+        (return (nreverse result)))))

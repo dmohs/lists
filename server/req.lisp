@@ -7,7 +7,7 @@
   headers
   stream
   http-version
-  client-address
+  client-ip
   (path-index 0))
 
 (defun req-path (req)
