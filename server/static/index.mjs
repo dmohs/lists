@@ -40,7 +40,7 @@ const renderList = list => {
 }
 
 const postChanges = changes =>
-  fetch('/api/'+listId+'/changes', {
+  fetch('/api/lists/'+listId+'/changes', {
     method: 'POST',
     headers: {pow},
     body: JSON.stringify(changes)
@@ -120,7 +120,7 @@ const apiDelayMs = 0;
 const delay = ms => new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
 const fetchApi = (path, fetchArgs) =>
       delay(apiDelayMs)
-      .then(_ => fetch('/api/'+listId+(path ?? ''), fetchArgs));
+      .then(_ => fetch('/api/lists/'+listId+(path ?? ''), fetchArgs));
 const fetchList = () =>
       pow
       ? fetchApi('', {headers: {pow}})

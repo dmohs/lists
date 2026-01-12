@@ -11,7 +11,7 @@
            parse-groups
            decode-url normalize-path
            read-line-octets
-           partition-by))
+           partition-by partition-n))
 (in-package :lists-server.utils)
 
 (defun rfc3339dt (&optional (offset-seconds 0))
@@ -228,3 +228,8 @@
       finally
         (push (nreverse current-group) result)
         (return (nreverse result)))))
+
+(defun partition-n (list n) ; Chat GPT
+  (loop while list
+        collect (subseq list 0 (min n (length list)))
+        do (setf list (nthcdr n list))))

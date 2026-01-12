@@ -1,38 +1,5 @@
 (in-package :lists-server)
 
-(defparameter *list-groups* '(5 4)) ; n groups of m digits each
-(defparameter *group-sep* #\-)
-(defparameter nls (format nil "~%"))
-
-(defun sep-count ()
-  (1- (car *list-groups*)))
-
-(defun list-id-length ()
-  (let ((n (car *list-groups*))
-        (m (cadr *list-groups*)))
-    (+ (* m n) (sep-count))))
-
-(defun read-list (list-id)
-  (with-open-file (stream (string-concat "data/" list-id ".lisp")
-			  :if-does-not-exist nil)
-    (when stream
-      (let ((*package* (symbol-package 'read-list)))
-	(read stream)))))
-
-(defun pow-valid-or-401 (headers stream list-id)
-  (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
-    (if (not pow)
-        (progn
-          (finish-401-unauthorized
-           stream :code :pow-missing :message "Missing PoW header.")
-          nil)
-        (if (challenge-response-suffix-valid-p list-id pow)
-            t
-            (progn
-              (finish-401-unauthorized
-               stream :code :pow-invalid :message "Incorrect PoW value.")
-              nil)))))
-
 (defun pow-valid-p (headers list-id)
   (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
     (if (not pow)
@@ -43,36 +10,31 @@
             (values t nil)
             (values nil :invalid)))))
 
-(defmacro with-method-or-405 ((req method) &body body)
-  `(if (eq ,method (req-method ,req))
-       (progn
-         ,@body
-         t) ; This has been handled.
-       (finish-405-method-not-allowed (req-stream ,req))))
+(defun random-list-id ()
+  (let* ((list-id
+          (string-join
+           (mapcar
+            (lambda (xs) (coerce xs 'string))
+            (partition-n
+             (let ((alphabet "0123456789"))
+               (loop repeat 19
+                     collect (char alphabet (random (length alphabet)))))
+             4))
+           "-"))
+         (check-digit (verhoeff:check-digit list-id)))
+    (format nil "~a~a" list-id check-digit)))
 
-(defun handle-get-or-create-list (req list-id)
-  (multiple-value-bind (valid? ireason) (pow-valid-p (req-headers req) list-id)
-    (if valid?
-        (case (req-method req)
-          (:get
-           (multiple-value-bind (l exists?) (storage:read-list list-id)
-             (if exists?
-                 (finish-http-stream (req-stream req) :body (apply #'vector l)
-                                     :encode :json)
-                 (finish-404-not-found req))))
-          (:post
-           (let ((created? (storage:create-db list-id)))
-             (declare (ignore created?))
-             (finish-201-created (req-stream req))))
-          (t (finish-405-method-not-allowed (req-stream req))))
-        (finish-401-unauthorized
-         (req-stream req)
-         :code (case ireason (:missing :pow-missing) (:invalid :pow-invalid))
-         :message (case ireason
-                    (:missing "Missing PoW header.")
-                    (:invalid "Incorrect PoW value.")))))
-  t) ; valid path, so no 404
-      
+(defun handle-create-list (req list-id)
+  (let ((created? (storage:create-db list-id)))
+    (declare (ignore created?))
+    (finish-201-created (req-stream req))))
+
+(defun handle-get-list (req list-id)
+  (multiple-value-bind (l exists?) (storage:read-list list-id)
+    (if exists?
+        (finish-http-stream (req-stream req) :body (apply #'vector l)
+                            :encode :json)
+        (finish-404-not-found req))))
 
 (defun read-content-length (headers)
   (let ((cls (cdr (assoc "content-length" headers :test #'equalp))))
@@ -135,64 +97,20 @@
       (nreverse results))))
 
 (defun handle-post-list-changes (req list-id)
-  (if (eq :post (req-method req))
-      (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-        (multiple-value-bind
-              (changes estr) (read-changes (req-headers req) (req-stream req))
-          (if estr
-              (finish-400-bad-request req estr)
-              (let ((results (apply-changes list-id changes)))
-                (finish-http-stream (req-stream req)
-                                    :status #'respond-201-created
-                                    :body (apply #'vector results)
-                                    :encode :json)))))
-      (finish-405-method-not-allowed (req-stream req))))
+  (multiple-value-bind
+        (changes estr) (read-changes (req-headers req) (req-stream req))
+    (if estr
+        (finish-400-bad-request req estr)
+        (let ((results (apply-changes list-id changes)))
+          (finish-http-stream (req-stream req)
+                              :status #'respond-201-created
+                              :body (apply #'vector results)
+                              :encode :json)))))
 
 (defun handle-create-diff (req list-id)
-  (if (eq :post (req-method req))
-      (when (pow-valid-or-401 (req-headers req) (req-stream req) list-id)
-	(let ((stored (read-list list-id))
-	      (given (read-list-http (req-headers req) (req-stream req))))
-	  (finish-http-stream (req-stream req)
-			      :status #'respond-201-created
-			      :body (equal stored given)
-			      :encode :json)))
-      (finish-405-method-not-allowed (req-stream req))))
-
-(defun handle-list-id-leaves (req list-id)
-  (cond
-    ((string= "/challenge" (req-path req))
-     (handle-get-list-challenge (advance-path-index req (length "/challenge")) list-id))
-    ((string= "/changes" (req-path req))
-     (handle-post-list-changes (advance-path-index req (length "/changes")) list-id))
-    ((string= "/diff" (req-path req))
-     (handle-create-diff (advance-path-index req (length "/diff")) list-id))
-    (t (finish-404-not-found req))))
-
-(defun handle-list-id-endpoints (req)
-  (when (string-contains-at-p (req-path req) 0 "/api/")
-    (let ((relpath (subseq (req-path req) (length "/api/"))))
-      (when-let (groups
-                 (parse-groups
-                  relpath (car *list-groups*) (cadr *list-groups*) *group-sep*
-                  #'digit-char-p))
-        (let ((list-id (string-join groups "-")))
-          (if (verhoeff:valid-p list-id)
-              (if (= (list-id-length) (length relpath))
-                  (handle-get-or-create-list
-                   (advance-path-index req (+ (length "/api/") (list-id-length)))
-                   list-id)
-                  (if (char= (char relpath (list-id-length)) #\/)
-                      (handle-list-id-leaves
-                       (advance-path-index req (+ (length "/api/") (list-id-length)))
-                       list-id)
-                      (finish-404-not-found req)))
-              (let ((check-digit (verhoeff:check-digit
-                                  (subseq list-id 0 (1- (length list-id))))))
-                (finish-400-bad-request
-                 req
-                 (format nil "Bad check digit ~a. Expected ~a."
-                         (subseq list-id (1- (length list-id)))
-                         check-digit)))))))))
-
-(add-handler #'handle-list-id-endpoints)
+  (let ((stored (storage:read-list list-id))
+        (given (read-list-http (req-headers req) (req-stream req))))
+    (finish-http-stream (req-stream req)
+                        :status #'respond-201-created
+                        :body (equal stored given)
+                        :encode :json)))

@@ -90,56 +90,11 @@
     (:h1 "log")
     (:div (attrs :id "log" :class "messages"))))
 
-(defun render-list-ui-v1 (req list-id)
-  (if (eq :get (req-method req))
-      (let* ((html (with-output-to-string (s)
-                     (render-page
-                      s
-                      (format nil "List ~a" list-id)
-                      `(:body
-                        (:script (attrs :src "/static/index.mjs"))
-                        ,list-root
-                        (:button (attrs :class "btn add") "Add Item")
-                        (:div
-                         (attrs :id "add-item" :class "hidden")
-                         (:input (attrs :type "text" :autocapitalize "on")))
-                        ,log-root)))))
-        (->! (req-stream req) respond-200-ok
-             h-text/html
-             (h-content-length (length html))
-             h-close
-             h-end
-             (http-write-str html)
-             finish-output))
-  (finish-405-method-not-allowed (req-stream req))))
-
 (defun render-list-ui (req list-id)
   (declare (ignore list-id))
   (if (eq :get (req-method req))
       (finish-http-with-file req "static/index.html")
-  (finish-405-method-not-allowed (req-stream req))))
-
-(defun handle-ui-endpoints (req)
-  (when (string-contains-at-p (req-path req) 0 "/lists/")
-    (when-let (groups
-               (parse-groups
-                (subseq (req-path req) (length "/lists/"))
-                (car *list-groups*) (cadr *list-groups*) *group-sep*
-                #'digit-char-p))
-      (let ((list-id (string-join groups "-")))
-        (if (verhoeff:valid-p list-id)
-            (render-list-ui
-             (advance-path-index req (+ (length "/lists/") (list-id-length)))
-             list-id)
-            (let ((check-digit (verhoeff:check-digit
-                                (subseq list-id 0 (1- (length list-id))))))
-              (finish-400-bad-request
-               req
-               (format nil "Bad check digit ~a. Expected ~a."
-                       (subseq list-id (1- (length list-id)))
-                       check-digit))))))))
-
-(add-handler #'handle-ui-endpoints)
+  (finish-405-method-not-allowed req '(:get))))
 
 (defun strf (fmt &rest args)
   (apply #'format nil fmt args))
@@ -156,16 +111,12 @@
                 (finish-http-with-file req pathname)
                 t)
               (finish-404-not-found req)))
-        (finish-405-method-not-allowed (req-stream req)))))
-
-(add-handler #'handle-static-endpoints)
+        (finish-405-method-not-allowed req '(:get)))))
 
 (defun handle-favicon (req)
-  (when (string= (req-path req) "/favicon.ico")
-    (if (eq :get (req-method req))
-        (progn
-          (finish-http-with-file req "static/favicon.ico")
-          t)
-        (finish-405-method-not-allowed (req-stream req)))))
+  (if (eq :get (req-method req))
+      (progn
+        (finish-http-with-file req "static/favicon.ico")
+        t)
+      (finish-405-method-not-allowed req '(:get))))
   
-(add-handler #'handle-favicon)

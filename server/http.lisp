@@ -40,6 +40,9 @@
 (defun respond-405-method-not-allowed (stream)
   (http-respond stream 405 "Method Not Allowed"))
 
+(defun h-allow (stream methods)
+  (http-write-ln stream (format nil "allow: ~a" methods)))
+
 (defun h-text/html (stream)
   (http-write-ln stream "content-type: text/html; charset=utf-8"))
   
@@ -115,9 +118,10 @@
        (http-write-str message)
        finish-output))
 
-(defun finish-401-unauthorized (stream &key code (message "Unauthorized."))
+(defun finish-401-unauthorized (req &key code (message "Unauthorized."))
+  (req-log req "401 ~a (~a)" message code)
   (flet ((maybe-code (s) (when code (h-error-code s code))))
-    (->! stream respond-401-unauthorized
+    (->! (req-stream req) respond-401-unauthorized
          h-text/plain
          (h-content-length (length message))
          maybe-code
@@ -138,12 +142,13 @@
 	 (http-write-str body)
 	 finish-output)))
 
-(defun finish-405-method-not-allowed (stream)
+(defun finish-405-method-not-allowed (req methods)
   (let ((body "Method not allowed"))
-    (->! stream
+    (->! (req-stream req)
 	 respond-405-method-not-allowed
 	 h-text/plain
 	 (h-content-length (length body))
+   (h-allow methods)
 	 h-close
 	 h-end
 	 (http-write-str body)

@@ -6,10 +6,10 @@
 (load "package.lisp")
 (load "req.lisp")
 (load "http.lisp")
-(load "request-handler.lisp")
+(load "ui.lisp")
 (load "challenge.lisp")
 (load "handle-get-list.lisp")
-(load "ui.lisp")
+(load "request-handler.lisp")
 (load "server.lisp")
 (load "commands.lisp")
 

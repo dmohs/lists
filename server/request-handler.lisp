@@ -1,28 +1,13 @@
 (in-package :lists-server)
 
-(defparameter *request-handlers* '())
-
-(defun add-handler (f)
-  (setf *request-handlers* (append *request-handlers* (list f))))
+(defparameter *list-groups* '(5 4)) ; n groups of m digits each
+(defparameter *group-sep* #\-)
 
 (defun http-date ()
   (multiple-value-bind (sec min hour day month year)
       (decode-universal-time (get-universal-time))
     (format nil "~4,'0d-~2,'0d-~2,'0d ~2,'0d:~2,'0d:~2,'0d"
             year month day hour min sec)))
-
-(defun handle-get-time (req)
-  (when (string= "/time" (req-path req))
-    (if (eq :get (req-method req))
-	(finish-200-text (req-stream req) (http-date))
-	(finish-405-method-not-allowed (req-stream req)))))
-(add-handler #'handle-get-time)
-
-(defun dispatch (req)
-  (dolist (h *request-handlers*)
-    (when (funcall h req)
-	(return-from dispatch)))
-  (finish-404-not-found req))
 
 (defun parse-request-line (line)
   (destructuring-bind (method path version)
@@ -35,6 +20,93 @@
 	    while (and line (not (string= line "")))
 	    do (push (split-header line) headers-acc))
       (nreverse headers-acc)))
+
+(defun reject-pow (req reason)
+  (if (eq :missing reason)
+      (finish-401-unauthorized
+       req :code :pow-missing :message "Missing PoW header.")
+      (finish-401-unauthorized
+       req :code :pow-invalid :message "Incorrect PoW value.")))
+
+(defun dispatch-api-list-verb (req list-id verb)
+  (flet ((method-p (method) (eq method (req-method req))))
+    (cond
+      ((string= "challenge" verb)
+       (if (method-p :get)
+           (handle-get-list-challenge req list-id)
+           (finish-405-method-not-allowed req '(:get))))
+      ((string= "changes" verb)
+       (if (method-p :post)
+           (handle-post-list-changes req list-id)
+           (finish-405-method-not-allowed req '(:post))))
+      ((string= "diff" verb)
+       (if (method-p :post)
+           (handle-create-diff req list-id)
+           (finish-405-method-not-allowed req '(:post))))
+      (t (finish-404-not-found req)))))
+
+(defun parse-list-id (s)
+  (string-join
+   (parse-groups s (car *list-groups*) (cadr *list-groups*) *group-sep* #'digit-char-p)
+   "-"))
+
+(defun verhoeff-valid-or-finish (req list-id)
+  (if (verhoeff:valid-p list-id)
+      t
+      (let ((check-digit (verhoeff:check-digit
+                          (subseq list-id 0 (1- (length list-id))))))
+        (finish-400-bad-request
+         req
+         (format nil "Bad check digit ~a. Expected ~a."
+                 (subseq list-id (1- (length list-id)))
+                 check-digit)))))
+
+(defun dispatch-api (req path-parts)
+  (flet ((method-p (method) (eq method (req-method req))))
+    (cond
+      ((string= "lists" (car path-parts))
+       (let ((list-id (parse-list-id (cadr path-parts))))
+         (if list-id
+             (when (verhoeff-valid-or-finish req list-id)
+               (let ((list-verb (caddr path-parts)))
+                 (if (null list-verb)
+                     (multiple-value-bind (valid? reason)
+                         (pow-valid-p (req-headers req) list-id)
+                       (if valid?
+                           (cond
+                             ((method-p :get)
+                              (handle-get-list req list-id))
+                             ((method-p :post)
+                              (handle-create-list req list-id))
+                             (t (finish-405-method-not-allowed req '(:get :post))))
+                           (reject-pow req reason)))
+                     (dispatch-api-list-verb req list-id list-verb))))
+             (finish-404-not-found req))))
+      ((string= "random-list-id" (car path-parts))
+       (finish-http-stream (req-stream req) :body (random-list-id)))
+      (t (finish-404-not-found req)))))
+
+(defun dispatch-lists-ui (req path-parts)
+  (let ((list-id (parse-list-id (car path-parts))))
+    (when (verhoeff-valid-or-finish req list-id)
+      (if (eq :get (req-method req))
+          (finish-http-with-file req "static/index.html")
+          (finish-405-method-not-allowed req '(:get))))))
+    
+(defun dispatch (req)
+  (let* ((parts (string-split
+                 (normalize-path
+                  (decode-url (req-full-path req))) :split-ch #\/))
+         (root (car parts)))
+    ;; (format t "parts: ~s~%" parts)
+    (cond
+      ((string= "api" root) (dispatch-api req (cdr parts)))
+      ((string= "lists" root) (dispatch-lists-ui req (cdr parts)))
+      ((string= "favicon.ico" root) (handle-favicon req))
+      ((string= "static" root) (handle-static-endpoints req))
+      ((string= "time" root) (finish-200-text (req-stream req) (http-date)))
+      ((null root) (finish-200-text (req-stream req) "Creation or docs here."))
+      (t (finish-404-not-found req)))))
 
 (defun handle-request (req-id stream)
   (if-let (line (read-line-octets stream))

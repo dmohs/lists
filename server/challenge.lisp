@@ -29,7 +29,7 @@
                                   (:difficulty . ,*difficulty*))
                           :encode (if (string-ends-with-p (req-path req) ".lisp")
                                       :lisp :json))
-      (finish-405-method-not-allowed (req-stream req))))
+      (finish-405-method-not-allowed req '(:get))))
 
 (defun compute-pow (list-id)
   (let ((challenge (create-challenge list-id 1)))
