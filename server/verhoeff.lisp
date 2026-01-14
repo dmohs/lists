@@ -56,5 +56,6 @@
 (defun valid-p (string)
   "Return true if STRING (including check digit) is Verhoeff-valid.
    1111-2222-3333-4444-5555 is valid. 0000-1111-2222-3333-4446 is valid."
-  (zerop
-   (%verhoeff-fold (%digits-reversed string) 0)))
+  (when (> (length string) 0)
+    (zerop
+     (%verhoeff-fold (%digits-reversed string) 0))))

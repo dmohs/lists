@@ -1,7 +1,8 @@
 (defpackage :lists-server.utils
   (:use :cl)
   ;; (:local-nicknames (:ls :lists-server))
-  (:export rfc3339dt
+  (:export strf
+           rfc3339dt
            string->keyword when-let if-let -> ->!
            string-split string-join string-ends-with-p
            string-contains-at-p string-concat
@@ -13,6 +14,9 @@
            read-line-octets
            partition-by partition-n))
 (in-package :lists-server.utils)
+
+(defun strf (fmt &rest args)
+  (apply #'format nil fmt args))
 
 (defun rfc3339dt (&optional (offset-seconds 0))
   (let ((epoch-seconds (+ offset-seconds (get-universal-time))))

@@ -46,9 +46,12 @@
       (t (finish-404-not-found req)))))
 
 (defun parse-list-id (s)
-  (string-join
-   (parse-groups s (car *list-groups*) (cadr *list-groups*) *group-sep* #'digit-char-p)
-   "-"))
+  (when-let (groups (parse-groups s
+                                  (car *list-groups*)
+                                  (cadr *list-groups*)
+                                  *group-sep*
+                                  #'digit-char-p))
+    (string-join groups "-")))
 
 (defun verhoeff-valid-or-finish (req list-id)
   (if (verhoeff:valid-p list-id)
@@ -86,12 +89,51 @@
        (finish-http-stream (req-stream req) :body (random-list-id)))
       (t (finish-404-not-found req)))))
 
-(defun dispatch-lists-ui (req path-parts)
-  (let ((list-id (parse-list-id (car path-parts))))
+(defun content-type-from-ext (pathname)
+  (cond
+    ((some #'(lambda (suffix) (string-ends-with-p pathname suffix)) '(".js" ".mjs"))
+     "text/javascript")
+    ((string-ends-with-p pathname ".css") "text/css")
+    ((string-ends-with-p pathname ".ico") "image/x-icon")
+    ((string-ends-with-p pathname ".html") "text/html")
+    ((string-ends-with-p pathname ".svg") "image/svg+xml")
+    (t "text/plain")))
+
+(defun finish-http-with-file (req pathname &key (buffer-size 8192))
+  "Chat GPT. Copy PATHNAME to STREAM efficiently. Suitable for sockets or file streams."
+  (let ((etype '(unsigned-byte 8)))
+    (with-open-file (in pathname
+                        :direction :input
+                        :element-type etype)
+      (let ((len (file-length in)))
+        (->! (req-stream req) respond-200-ok
+             (http-write-ln (format nil "content-type: ~a; charset=utf-8"
+                                    (content-type-from-ext pathname)))
+             (h-content-length len)
+             h-close
+             h-end)
+        (let ((buffer (make-array buffer-size :element-type etype)))
+          (loop for count = (read-sequence buffer in)
+                while (> count 0)
+                do (write-sequence buffer (req-stream req) :end count)))
+        (req-log req "~a: ~a bytes" pathname len))))
+  (finish-output (req-stream req)))
+
+(defun dispatch-lists-endpoints (req path-parts)
+  (if-let (list-id (parse-list-id (car path-parts)))
     (when (verhoeff-valid-or-finish req list-id)
       (if (eq :get (req-method req))
-          (finish-http-with-file req "static/index.html")
-          (finish-405-method-not-allowed req '(:get))))))
+          (finish-http-with-file req "../webui/html/index.html")
+          (finish-405-method-not-allowed req '(:get))))
+    (finish-404-not-found req)))
+
+(defun dispatch-static (req file-path-rel)
+    (if (eq :get (req-method req))
+        (let ((pathname (format nil "../webui/~a" file-path-rel)))
+          (if (probe-file pathname)
+              (finish-http-with-file req pathname)
+              (finish-404-not-found req)))
+        (finish-405-method-not-allowed req '(:get))))
     
 (defun dispatch (req)
   (let* ((parts (string-split
@@ -101,9 +143,9 @@
     ;; (format t "parts: ~s~%" parts)
     (cond
       ((string= "api" root) (dispatch-api req (cdr parts)))
-      ((string= "lists" root) (dispatch-lists-ui req (cdr parts)))
-      ((string= "favicon.ico" root) (handle-favicon req))
-      ((string= "static" root) (handle-static-endpoints req))
+      ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
+      ((string= "favicon.ico" root) (dispatch-static req "img/favicon.ico"))
+      ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
       ((string= "time" root) (finish-200-text (req-stream req) (http-date)))
       ((null root) (finish-200-text (req-stream req) "Creation or docs here."))
       (t (finish-404-not-found req)))))

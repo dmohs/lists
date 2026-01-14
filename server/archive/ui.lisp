@@ -1,35 +1,5 @@
 (in-package :lists-server)
 
-(defun content-type-from-ext (pathname)
-  (cond
-    ((some #'(lambda (suffix) (string-ends-with-p pathname suffix)) '(".js" ".mjs"))
-     "text/javascript")
-    ((string-ends-with-p pathname ".css") "text/css")
-    ((string-ends-with-p pathname ".ico") "image/x-icon")
-    ((string-ends-with-p pathname ".html") "text/html")
-    ((string-ends-with-p pathname ".svg") "image/svg+xml")
-    (t "text/plain")))
-
-(defun finish-http-with-file (req pathname &key (buffer-size 8192))
-  "Chat GPT. Copy PATHNAME to STREAM efficiently. Suitable for sockets or file streams."
-  (let ((etype '(unsigned-byte 8)))
-    (with-open-file (in pathname
-                        :direction :input
-                        :element-type etype)
-      (let ((len (file-length in)))
-        (->! (req-stream req) respond-200-ok
-             (http-write-ln (format nil "content-type: ~a; charset=utf-8"
-                                    (content-type-from-ext pathname)))
-             (h-content-length len)
-             h-close
-             h-end)
-        (let ((buffer (make-array buffer-size :element-type etype)))
-          (loop for count = (read-sequence buffer in)
-                while (> count 0)
-                do (write-sequence buffer (req-stream req) :end count)))
-        (req-log req "~a: ~a bytes" pathname len))))
-  (finish-output (req-stream req)))
-
 (defvar +attrs-marker+ :%element-attrs%)
 
 (defun attrs-p (x)
@@ -89,34 +59,3 @@
   '(:div (attrs :class "log-root")
     (:h1 "log")
     (:div (attrs :id "log" :class "messages"))))
-
-(defun render-list-ui (req list-id)
-  (declare (ignore list-id))
-  (if (eq :get (req-method req))
-      (finish-http-with-file req "static/index.html")
-  (finish-405-method-not-allowed req '(:get))))
-
-(defun strf (fmt &rest args)
-  (apply #'format nil fmt args))
-
-(defun handle-static-endpoints (req)
-  (when (string-contains-at-p (req-path req) 0 "/static/")
-    (if (eq :get (req-method req))
-        (let ((pathname (strf "static/~a"
-                              (normalize-path
-                               (decode-url
-                                (subseq (req-path req) (length "/static/")))))))
-          (if (probe-file pathname)
-              (progn
-                (finish-http-with-file req pathname)
-                t)
-              (finish-404-not-found req)))
-        (finish-405-method-not-allowed req '(:get)))))
-
-(defun handle-favicon (req)
-  (if (eq :get (req-method req))
-      (progn
-        (finish-http-with-file req "static/favicon.ico")
-        t)
-      (finish-405-method-not-allowed req '(:get))))
-  
