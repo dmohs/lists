@@ -64,7 +64,7 @@
 (defun h-end (stream)
   (http-write-ln stream ""))
 
-(defun finish-http-stream (stream &key (status #'respond-200-ok)
+(defun finish-http-stream (req &key (status #'respond-200-ok)
                                     body encode)
   (let ((body (case encode
                 (:json (json:encode-json-to-string body))
@@ -72,6 +72,7 @@
                          (pprint body s)
                          (write-char #\Newline s)))
                 (t body))))
+    (req-log req "~a ~a (~a bytes)" status encode (length body))
     (flet ((finish-status (s) (funcall status s))
            (maybe-content-type (s)
              (when body
@@ -85,7 +86,7 @@
            (maybe-write-body (s)
              (when body
                (http-write-str s body))))
-      (->! stream respond-200-ok
+      (->! (req-stream req) respond-200-ok
            maybe-content-type
            maybe-content-length
            h-close

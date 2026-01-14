@@ -32,8 +32,7 @@
 (defun handle-get-list (req list-id)
   (multiple-value-bind (l exists?) (storage:read-list list-id)
     (if exists?
-        (finish-http-stream (req-stream req) :body (apply #'vector l)
-                            :encode :json)
+        (finish-http-stream req :body (apply #'vector l) :encode :json)
         (finish-404-not-found req))))
 
 (defun read-content-length (headers)
@@ -102,7 +101,7 @@
     (if estr
         (finish-400-bad-request req estr)
         (let ((results (apply-changes list-id changes)))
-          (finish-http-stream (req-stream req)
+          (finish-http-stream req
                               :status #'respond-201-created
                               :body (apply #'vector results)
                               :encode :json)))))
@@ -110,7 +109,7 @@
 (defun handle-create-diff (req list-id)
   (let ((stored (storage:read-list list-id))
         (given (read-list-http (req-headers req) (req-stream req))))
-    (finish-http-stream (req-stream req)
+    (finish-http-stream req
                         :status #'respond-201-created
                         :body (equal stored given)
                         :encode :json)))

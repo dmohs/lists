@@ -1,12 +1,12 @@
 .log-root {
-  position: fixed;
   bottom: var(--margin);
   border: 1px solid #fde;
   font-size: xx-small;
-  min-width: 20ch;
-  max-width: min(80ch, calc(100vw - 2 * var(--margin)));
   min-height: 0.5rem;
-  background: var(--bgcolor);
+  margin: 0.1rem;
+  margin-top: 1rem;
+  /* background: var(--bgcolor); */
+  position: relative;
 }
 
 .log-root h2 {
@@ -26,17 +26,16 @@
   transform: translateY(-50%);
 }
 
-#show-logs {
-  position: fixed;
-  bottom: 4px;
-  left: 4px;
+#show-logs-button-container {
   font-size: xx-small;
+  margin: var(--margin);
+  margin-top: 0.5rem;
+  text-align: right;
 }
 
 .log-root .messages {
   padding: 0.2rem;
   padding-top: 0.5rem;
-  max-height: 96vh;
   white-space: pre-wrap;
   overflow-y: auto;
   overflow-wrap: anywhere; /* Wrap even without spaces */

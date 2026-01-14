@@ -24,7 +24,7 @@
 
 (defun handle-get-list-challenge (req list-id)
   (if (eq :get (req-method req))
-      (finish-http-stream (req-stream req)
+      (finish-http-stream req
                           :body `((:challenge . ,(create-challenge list-id 1))
                                   (:difficulty . ,*difficulty*))
                           :encode (if (string-ends-with-p (req-path req) ".lisp")

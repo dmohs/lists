@@ -39,6 +39,7 @@ body {
   font-feature-settings: "liga" 1, "calt" 1;
   color: #fdfdfd;
   background: #111;
+  padding-top: 0.5rem; /* room for title bar */
 }
 
 svg {
@@ -66,6 +67,18 @@ input, button, textarea, select {
   display: none;
 }
 
-body > div {
-  margin: var(--margin);
+#title-bar {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background: var(--bgcolor);
+}
+
+#status {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 5px;
 }

@@ -8,6 +8,18 @@ import * as u from './utils.mjs';
 const gap = 1_000_000_000;
 let pow = null;
 
+const withFixedScroll = (sel, f) => {
+  const el = document.querySelector(sel);
+  const y = el.getBoundingClientRect().top;
+
+  f();
+
+  requestAnimationFrame(() => {
+    const newY = el.getBoundingClientRect().top;
+    window.scrollBy(0, newY - y);
+  });
+}
+
 const toggleDeleteButton = () => {
   const btn = document.getElementById('delete-btn');
   if (document.querySelectorAll('.list-item.checked').length > 0) {
@@ -35,16 +47,31 @@ const renderList = list => {
   qs('#list').map(el => {
     list.map(item => el.appendChild(renderListItem(item)));
   });
-  qs('.list-area').map(el => { el.classList.remove('hidden'); });
+  qs('.list-body').map(el => { el.classList.remove('hidden'); });
   toggleDeleteButton();
 }
 
-const postChanges = changes =>
-  fetch('/api/lists/'+listId+'/changes', {
-    method: 'POST',
-    headers: {pow},
-    body: JSON.stringify(changes)
-  }).then(r => r.json()).then(log)
+const setStatusColorFromResponse = r => {
+  const bgColor = getComputedStyle(document.documentElement)
+        .getPropertyValue('--bgcolor');
+  qid('status').map(el => {
+    el.style.backgroundColor = r.ok ? '#080' : '#800';
+    setTimeout(() => { el.style.backgroundColor = bgColor; }, 3_000);
+  });
+  return r;
+}
+
+const rejectBadResponse = r => new Promise((res, rej) => {
+  if (r.ok) { res(r); } else { rej(r); }
+});
+
+const postChanges = changes => {
+  const url = '/api/lists/'+listId+'/changes';
+  const method = 'POST';
+  log([method, url, changes]);
+  return fetch(url, {method, headers: {pow}, body: JSON.stringify(changes)})
+  .then(log).then(setStatusColorFromResponse).then(rejectBadResponse)
+  .then(r => r.json())
   .then(changes => changes.map(c => {
     if (c[0] === 'a') {
       qsa('.list .list-item').map(el => {
@@ -54,6 +81,7 @@ const postChanges = changes =>
       });
     }
   }));
+}
 
 const listClickEventListener = e => {
   const el = e.target.closest('.list .list-item'+(u.isPointerFine() ? ' .status' : ''))
@@ -99,10 +127,12 @@ const addItem = inputEl => {
     hideAddItemPanel();
     return;
   }
-  qs('#list').map(el =>
-    el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
-  inputEl.value = '';
-  postChanges([['a', label]])
+  withFixedScroll('#add-item', () => {
+    qs('#list').map(el =>
+      el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
+    inputEl.value = '';
+    postChanges([['a', label]]);
+  });
 }
 
 const deleteCheckedItems = () => {
@@ -111,7 +141,9 @@ const deleteCheckedItems = () => {
   const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
   if (labels.length < 2 || confirm()) {
     postChanges(labels.map(l => ['x', l]));
-    qsa('.list-item.checked').map(el => { el.remove(); });
+    withFixedScroll('#delete-btn', () => {
+      qsa('.list-item.checked').map(el => { el.remove(); });
+    });
     toggleDeleteButton();
   }
 }
@@ -169,7 +201,12 @@ const main = () => {
   qs('.btn.delete').map(el => {
     el.addEventListener('click', e => { deleteCheckedItems() })
   });
+
+  // l.showLog();
+  // eh.testErrorHandling();
 }
+
+eh.installRootErrorHandler();
 
 const listId = window.location.pathname.split('/').slice(-1)[0]
 document.title = 'List '+listId;

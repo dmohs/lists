@@ -1,6 +1,9 @@
 // Seeded from ChatGPT, December, 2025
 // Root-level error capture for both sync and async errors
-const installRootErrorHandler = () => {
+
+import {log} from './log.mjs';
+
+export const installRootErrorHandler = () => {
 
   const formatError = (err) => {
     if (err instanceof Error) {
@@ -15,17 +18,17 @@ const installRootErrorHandler = () => {
 
   // Synchronous errors
   window.onerror = (message, source, lineno, colno, error) => {
-    logn(formatError(error ?? message));
+    log(formatError(error ?? message));
     return false; // allow default logging
   };
 
   // Unhandled promise rejections
   window.onunhandledrejection = (event) => {
-    logn(formatError(event.reason));
+    log(event);
   };
 }
 
-const testErrorHandling = () => {
+export const testErrorHandling = () => {
   setTimeout(() => {
     throw new Error("Boom (sync via timer)");
   }, 0);

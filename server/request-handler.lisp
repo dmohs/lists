@@ -86,7 +86,7 @@
                      (dispatch-api-list-verb req list-id list-verb))))
              (finish-404-not-found req))))
       ((string= "random-list-id" (car path-parts))
-       (finish-http-stream (req-stream req) :body (random-list-id)))
+       (finish-http-stream req :body (random-list-id)))
       (t (finish-404-not-found req)))))
 
 (defun content-type-from-ext (pathname)

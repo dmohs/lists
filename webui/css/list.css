@@ -2,14 +2,13 @@
   padding-bottom: 1.5rem; /* Space for the log button */
 }
 
-.main-body h1 {
+#list-title {
   font-size: x-small;
   border-bottom: 1px solid #555;
-  margin: 0 calc(-1 * var(--margin));
   padding: 0 var(--margin);
 }
 
-.list {
+.list-body {
   margin: 0.5rem;
 }
 
@@ -64,7 +63,7 @@
 }
 
 #add-item input {
-  padding: 0.2rem;
+  padding: 0.1rem;
 }
 
 .delete-root {
