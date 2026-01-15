@@ -18,8 +18,16 @@ const main = () => {
   qid('create').map(el => { el.addEventListener('click', e => {
     fetch('/api/random-list-id').then(u.rejectBadResponse)
     .then(r => r.text()).then(t => t.trim())
-    .then(listId => { window.location.href = '/lists/'+listId; })
-  })});
-}
+    .then(listId => {
+      u.lsGetOr([])('list-ids')
+        .then(ids => [...ids, listId])
+        .then(u.lsPut('list-ids'));
+      return listId;
+    })
+    .then(listId => { window.location.href = '/lists/'+listId; });
+  });});
+};
+
 eh.installRootErrorHandler();
-window.addEventListener('load', main)
+
+window.addEventListener('load', main);

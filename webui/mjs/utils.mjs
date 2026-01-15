@@ -49,4 +49,16 @@ export const withFixedScroll = (sel, f) => {
     const newY = el.getBoundingClientRect().top;
     window.scrollBy(0, newY - y);
   });
-}
+};
+
+export const lsGet = k => new Promise((res, rej) => {
+  const v = localStorage.getItem(k);
+  if (v) { res(JSON.parse(v)); } else { rej(new Error('No value for key "'+k+'"')); }
+});
+
+export const lsGetOr = ifNull => k => lsGet(k).catch(e => ifNull);
+
+export const lsPut = k => v => new Promise((res, rej) => {
+  localStorage.setItem(k, JSON.stringify(v));
+  res(v);
+});

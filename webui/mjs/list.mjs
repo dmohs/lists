@@ -130,12 +130,16 @@ const deleteCheckedItems = () => {
     });
     toggleDeleteButton();
   }
-}
+};
 
 const apiDelayMs = 0;
+
 const fetchApi = (path, fetchArgs) =>
-      u.delay(apiDelayMs)
-      .then(_ => fetch('/api/lists/'+listId+(path ?? ''), fetchArgs));
+  u.delay(apiDelayMs)
+  .then(_ => fetch('/api/lists/'+listId+(path ?? ''), fetchArgs));
+
+const createList = () => fetchApi('', {method: 'POST', headers: {pow}});
+
 const fetchList = () =>
       pow
       ? fetchApi('', {headers: {pow}})
@@ -146,15 +150,21 @@ const fetchList = () =>
           return fetchList();
         }
         if (r.status === 404) {
-          qid('not-found').map(el => { el.classList.remove('hidden'); });
-          return null;
+          if (JSON.parse(localStorage.getItem('list-ids')).includes(listId)) {
+            return createList().then(_ => fetchList());
+          } else {
+            qid('not-found').map(el => { el.classList.remove('hidden'); });
+            return null;
+          }
         }
         return null;
       })
       : fetchApi('/challenge').then(r => r.json())
       .then(({challenge, difficulty}) => ch.solve(challenge, difficulty))
       .then(solution => { pow = solution; })
-      .then(_ => fetchList())
+      .then(_ => fetchList());
+
+const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});
 
 const main = () => {
   document.documentElement.style.visibility = 'visible';
@@ -168,7 +178,7 @@ const main = () => {
     cannotHover: u.cannotHover()
   });
 
-  fetchList().then(renderList);
+  fetchList().then(ignoreIfNull).then(renderList);
   [document.querySelector('.list')].map(el => {
     el.addEventListener('click', listClickEventListener)
   });
