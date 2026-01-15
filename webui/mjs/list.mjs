@@ -125,7 +125,7 @@ const deleteCheckedItems = () => {
   const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
   if (labels.length < 2 || confirm()) {
     postChanges(labels.map(l => ['x', l]));
-    withFixedScroll('#delete-btn', () => {
+    u.withFixedScroll('#delete-btn', () => {
       qsa('.list-item.checked').map(el => { el.remove(); });
     });
     toggleDeleteButton();
