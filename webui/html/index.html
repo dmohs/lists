@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"> <!-- Fallback from HTTP header -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lists</title>
+    <style>
+      html { visibility: hidden; }
+    </style>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap">
+    <link rel="stylesheet" href="/static/css/root.css">
+    <link rel="stylesheet" href="/static/css/log.css">
+  </head>
+  <body>
+    <div id="create-container">
+      <button id="create">Create a New List</button>
+    </div>
+    <div id="show-logs-button-container"><button id="show-logs">Open Log</button></div>
+    <div class="log-root hidden">
+      <h2>log</h2>
+      <button id="hide-logs">close</button>
+      <div id="log" class="messages"></div>
+    </div>
+    <script src="/static/mjs/index.mjs" type="module"></script>
+  </body>
+</html>

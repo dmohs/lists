@@ -152,7 +152,7 @@
       ((string= "favicon.ico" root) (dispatch-static req "img/favicon.ico"))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
       ((string= "time" root) (finish-200-text (req-stream req) (http-date)))
-      ((null root) (finish-200-text (req-stream req) "Creation or docs here."))
+      ((null root) (dispatch-static req "html/index.html"))
       (t (finish-404-not-found req)))))
 
 (defun handle-request (req-id stream)

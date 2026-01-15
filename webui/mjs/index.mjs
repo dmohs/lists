@@ -5,173 +5,7 @@ import * as l from './log.mjs';
 import {isString, qid, qs, qsa} from './utils.mjs';
 import * as u from './utils.mjs';
 
-const gap = 1_000_000_000;
-let pow = null;
-
-const withFixedScroll = (sel, f) => {
-  const el = document.querySelector(sel);
-  const y = el.getBoundingClientRect().top;
-
-  f();
-
-  requestAnimationFrame(() => {
-    const newY = el.getBoundingClientRect().top;
-    window.scrollBy(0, newY - y);
-  });
-}
-
-const toggleDeleteButton = () => {
-  const btn = document.getElementById('delete-btn');
-  if (document.querySelectorAll('.list-item.checked').length > 0) {
-    btn.disabled = false;
-  } else {
-    btn.disabled = true;
-  }
-}
-
-const renderListItem = item => {
-  const [status, order, label] = item;
-  const el = document.getElementById('list-item-template').content.cloneNode(true);
-  if (status === 'c') {
-    el.querySelector('.list-item').classList.add('checked');
-  } else {
-    el.querySelector('.list-item').classList.add('unchecked');
-  }
-  el.querySelector('.label').textContent = label;
-  el.querySelector('.order').textContent = order;
-  return el;
-}
-
-const renderList = list => {
-  const asText = list.map(item => (item[0] === 'c' ? 'X' : '_')+' '+item[2]).join('\n');
-  qs('#list').map(el => {
-    list.map(item => el.appendChild(renderListItem(item)));
-  });
-  qs('.list-body').map(el => { el.classList.remove('hidden'); });
-  toggleDeleteButton();
-}
-
-const setStatusColorFromResponse = r => {
-  const bgColor = getComputedStyle(document.documentElement)
-        .getPropertyValue('--bgcolor');
-  qid('status').map(el => {
-    el.style.backgroundColor = r.ok ? '#080' : '#800';
-    setTimeout(() => { el.style.backgroundColor = bgColor; }, 3_000);
-  });
-  return r;
-}
-
-const rejectBadResponse = r => new Promise((res, rej) => {
-  if (r.ok) { res(r); } else { rej(r); }
-});
-
-const postChanges = changes => {
-  const url = '/api/lists/'+listId+'/changes';
-  const method = 'POST';
-  log([method, url, changes]);
-  return fetch(url, {method, headers: {pow}, body: JSON.stringify(changes)})
-  .then(log).then(setStatusColorFromResponse).then(rejectBadResponse)
-  .then(r => r.json())
-  .then(changes => changes.map(c => {
-    if (c[0] === 'a') {
-      qsa('.list .list-item').map(el => {
-        if (el.querySelector('.label').textContent === c[1]) { // added label
-          el.querySelector('.order').textContent = c[2]; // new saved order
-        }
-      });
-    }
-  }));
-}
-
-const listClickEventListener = e => {
-  const el = e.target.closest('.list .list-item'+(u.isPointerFine() ? ' .status' : ''))
-  if (!el) { return; }
-  const listItem = el.closest('.list .list-item');
-  const checked = listItem.classList.contains('checked');
-  const labelEl = listItem.querySelector('.label');
-  const label = labelEl.textContent.trim();
-  if (checked) {
-    log('X->_ '+label);
-    listItem.classList.remove('checked');
-    listItem.classList.add('unchecked');
-    postChanges([['s', label, 'u']]);
-  } else {
-    log('_->X '+label);
-    listItem.classList.remove('unchecked');
-    listItem.classList.add('checked');
-    postChanges([['s', label, 'c']]);
-  }
-  toggleDeleteButton();
-}
-
-const showAddItemPanel = () => {
-  qs('.btn.add').map(el => el.classList.add('hidden'));
-  qid('add-item').map(el => {
-    el.classList.remove('hidden');
-    qs('input').map(el => el.select());
-  });
-}
-
-const hideAddItemPanel = () => {
-  qid('add-item').map(el => { el.classList.add('hidden') });
-  qs('.btn.add').map(el => { el.classList.remove('hidden') });
-}
-
-const maxOrder = () =>
-      Math.max(...qsa('.list .list-item .order')
-               .map(el => parseFloat(el.textContent))) ?? 0;
-
-const addItem = inputEl => {
-  const label = inputEl.value.trim();
-  if (label === '') {
-    hideAddItemPanel();
-    return;
-  }
-  withFixedScroll('#add-item', () => {
-    qs('#list').map(el =>
-      el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
-    inputEl.value = '';
-    postChanges([['a', label]]);
-  });
-}
-
-const deleteCheckedItems = () => {
-  const labels = qsa('.list-item.checked')
-        .map(el => el.querySelector('.label').textContent.trim());
-  const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
-  if (labels.length < 2 || confirm()) {
-    postChanges(labels.map(l => ['x', l]));
-    withFixedScroll('#delete-btn', () => {
-      qsa('.list-item.checked').map(el => { el.remove(); });
-    });
-    toggleDeleteButton();
-  }
-}
-
-const apiDelayMs = 0;
-const delay = ms => new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
-const fetchApi = (path, fetchArgs) =>
-      delay(apiDelayMs)
-      .then(_ => fetch('/api/lists/'+listId+(path ?? ''), fetchArgs));
-const fetchList = () =>
-      pow
-      ? fetchApi('', {headers: {pow}})
-      .then(r => {
-        if(r.status === 200) { return r.json(); }
-        if(r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
-          pow = null;
-          return fetchList();
-        }
-        return null;
-      })
-      : fetchApi('/challenge').then(r => r.json())
-      .then(({challenge, difficulty}) => ch.solve(challenge, difficulty))
-      .then(solution => { pow = solution; })
-      .then(_ => fetchList())
-
 const main = () => {
-  document.getElementById('list-title').textContent = 'List '+listId;
-
   l.addListeners();
   log({
     coarsePointer: u.isPointerCoarse(),
@@ -179,37 +13,13 @@ const main = () => {
     canHover: u.canHover(),
     cannotHover: u.cannotHover()
   });
-
   document.documentElement.style.visibility = 'visible';
-  fetchList().then(renderList);
-  [document.querySelector('.list')].map(el => {
-    el.addEventListener('click', listClickEventListener)
-  });
-  qs('.btn.add').map(el => {
-    el.addEventListener('click', e => { showAddItemPanel() })
-  });
-  qs('#add-item input').map(el => {
-    // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
-    el.addEventListener('keydown', e => {
-      if (e.keyCode === 13) { // Enter
-        addItem(e.target)
-      } else if (e.keyCode === 27) { // Escape
-        hideAddItemPanel();
-      }
-    })
-  });
-  qs('.btn.delete').map(el => {
-    el.addEventListener('click', e => { deleteCheckedItems() })
-  });
 
-  // l.showLog();
-  // eh.testErrorHandling();
+  qid('create').map(el => { el.addEventListener('click', e => {
+    fetch('/api/random-list-id').then(u.rejectBadResponse)
+    .then(r => r.text()).then(t => t.trim())
+    .then(listId => { window.location.href = '/lists/'+listId; })
+  })});
 }
-
 eh.installRootErrorHandler();
-
-const listId = window.location.pathname.split('/').slice(-1)[0]
-document.title = 'List '+listId;
-
-// document.addEventListener('DOMContentLoaded', main)
 window.addEventListener('load', main)

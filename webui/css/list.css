@@ -2,6 +2,11 @@
   padding-bottom: 1.5rem; /* Space for the log button */
 }
 
+#not-found {
+  margin-top: 1rem;
+  padding: var(--margin);
+}
+
 #list-title {
   font-size: x-small;
   border-bottom: 1px solid #555;

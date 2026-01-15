@@ -2,6 +2,13 @@ export const isString = s => {
   return (typeof s === 'string' || s instanceof String);
 }
 
+export const delay = ms =>
+  new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
+
+export const rejectBadResponse = r => new Promise((res, rej) => {
+  if (r.ok) { res(r); } else { rej(r); }
+});
+
 export const qs = s => {
   const el = document.querySelector(s);
   if (el === null) { throw new Error('No element found for selector \''+s+'\'') }
@@ -31,3 +38,15 @@ export const isPointerFine = () => window.matchMedia('(pointer: fine)').matches;
 // Detect hover capability
 export const canHover = () => window.matchMedia('(hover: hover)').matches;
 export const cannotHover = () => window.matchMedia('(hover: none)').matches;
+
+export const withFixedScroll = (sel, f) => {
+  const el = document.querySelector(sel);
+  const y = el.getBoundingClientRect().top;
+
+  f();
+
+  requestAnimationFrame(() => {
+    const newY = el.getBoundingClientRect().top;
+    window.scrollBy(0, newY - y);
+  });
+}
