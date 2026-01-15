@@ -3,12 +3,11 @@
 (load "options.lisp")
 (load "verhoeff.lisp")
 (load "storage.lisp")
-(load "package.lisp")
 (load "req.lisp")
 (load "http.lisp")
 (load "challenge.lisp")
 (load "handle-get-list.lisp")
-(load "request-handler.lisp")
+(load "dispatch.lisp")
 (load "server.lisp")
 (load "commands.lisp")
 
@@ -19,11 +18,11 @@
 ;; For convenient use in the REPL
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (when (find-package :cl-user)
-    (add-package-local-nickname :lsc :lists-server.commands :cl-user)
-    (add-package-local-nickname :utils :lists-server.utils :cl-user)))
+    (add-package-local-nickname :lsc :lists.commands :cl-user)
+    (add-package-local-nickname :utils :lists.utils :cl-user)))
 
-(set-dispatch-macro-character #\# #\d #'lists-server.commands:read-dispatch)
-(set-dispatch-macro-character #\# #\c #'lists-server.commands:read->main)
+(set-dispatch-macro-character #\# #\d #'lists.commands:read-dispatch)
+(set-dispatch-macro-character #\# #\c #'lists.commands:read->main)
 
 (defun fatal-error-handler (condition hook)
   (declare (ignore hook))

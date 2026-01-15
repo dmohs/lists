@@ -1,5 +1,5 @@
 (defpackage :lists.server
-  (:use :cl :sb-bsd-sockets :lists-server.utils)
+  (:use :cl :sb-bsd-sockets :lists.utils)
   (:export start-tcp-server start-tcp-server-thread))
 (in-package :lists.server)
 (require :sb-concurrency)
@@ -79,7 +79,7 @@
                  (sb-debug:print-backtrace :stream *standard-output*)
                  (finish-output *standard-output*))))
            (unwind-protect
-                (lists-server::handle-request req-id stream)
+                (lists.dispatch:handle-request req-id stream)
              (close stream)))
        (serious-condition ()
          (format t "~a: <<<<<ERROR. See stack trace.~%" req-id))))))

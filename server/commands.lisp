@@ -1,8 +1,8 @@
-(defpackage :lists-server.commands
-  (:use :cl :lists-server.utils)
-  (:local-nicknames (:ls :lists-server) (:options :lists-server.options))
+(defpackage :lists.commands
+  (:use :cl :lists.utils)
+  (:local-nicknames (:options :lists.options))
   (:export dispatch main read-dispatch read->main))
-(in-package :lists-server.commands)
+(in-package :lists.commands)
 
 (defparameter *commands* nil)
 
@@ -42,10 +42,11 @@
      (declare (ignore c))
      (if (not (and list-id suffix))
 	 (format *error-output* "Missing list-id and suffix.")
-	 (if (lists-server::challenge-response-suffix-valid-p list-id suffix)
+	 (if (lists.challenge:challenge-response-suffix-valid-p list-id suffix)
 	     (format t "Valid.")
 	     (format t "Not valid."))))))
 
+#|
 (add-command
  :compute-pow
  (lambda (args)
@@ -57,6 +58,7 @@
 	   (if iterations
 	       (format t "Proof of work iterations: ~a~%" iterations)
 	       (format t "No solution found.~%")))))))
+|#
 
 (defun dispatch (args)
   (let* ((command (car args))

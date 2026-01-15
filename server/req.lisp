@@ -1,4 +1,9 @@
-(in-package :lists-server)
+(defpackage :lists.req
+  (:use :cl)
+  (:export make-req
+           req-id req-method req-full-path req-headers req-stream
+           req-http-version req-path-index))
+(in-package :lists.req)
 
 (defstruct req
   id
@@ -12,6 +17,7 @@
 (defun req-path (req)
   (subseq (req-full-path req)
           (req-path-index req)))
+(export 'req-path)
 
 (defun advance-path-index (req offset)
   (let ((new-req (copy-req req)))
@@ -22,4 +28,5 @@
   (format t "~a: " (req-id req))
   (apply #'format t format-args)
   (format t "~%"))
+(export 'req-log)
 

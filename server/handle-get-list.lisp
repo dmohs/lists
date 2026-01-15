@@ -1,14 +1,10 @@
-(in-package :lists-server)
-
-(defun pow-valid-p (headers list-id)
-  (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
-    (if (not pow)
-        (values nil :missing)
-        (if (and
-             (not (string= "invalid" pow)) ; allow for testing
-             (challenge-response-suffix-valid-p list-id pow))
-            (values t nil)
-            (values nil :invalid)))))
+(defpackage :lists.list
+  (:use :cl :sb-bsd-sockets
+        :lists.challenge :lists.http :lists.req :lists.utils)
+  (:local-nicknames (:verhoeff :lists.verhoeff)
+                    (:storage :lists.storage))
+  (:export start-tcp-server start-tcp-server-thread))
+(in-package :lists.list)
 
 (defun random-list-id ()
   (let* ((list-id
@@ -23,17 +19,20 @@
            "-"))
          (check-digit (verhoeff:check-digit list-id)))
     (format nil "~a~a" list-id check-digit)))
+(export 'random-list-id)
 
 (defun handle-create-list (req list-id)
   (let ((created? (storage:create-db list-id)))
     (declare (ignore created?))
     (finish-201-created (req-stream req))))
+(export 'handle-create-list)
 
 (defun handle-get-list (req list-id)
   (multiple-value-bind (l exists?) (storage:read-list list-id)
     (if exists?
         (finish-http-stream req :body (apply #'vector l) :encode :json)
         (finish-404-not-found req))))
+(export 'handle-get-list)
 
 (defun read-content-length (headers)
   (let ((cls (cdr (assoc "content-length" headers :test #'equalp))))
@@ -105,6 +104,7 @@
                               :status #'respond-201-created
                               :body (apply #'vector results)
                               :encode :json)))))
+(export 'handle-post-list-changes)
 
 (defun handle-create-diff (req list-id)
   (let ((stored (storage:read-list list-id))
@@ -113,3 +113,4 @@
                         :status #'respond-201-created
                         :body (equal stored given)
                         :encode :json)))
+(export 'handle-create-diff)

@@ -1,4 +1,4 @@
-(defpackage :lists-server.utils
+(defpackage :lists.utils
   (:use :cl)
   ;; (:local-nicknames (:ls :lists-server))
   (:export strf
@@ -13,7 +13,12 @@
            decode-url normalize-path
            read-line-octets
            partition-by partition-n))
-(in-package :lists-server.utils)
+(in-package :lists.utils)
+
+(defmacro defun* (name args &body body)
+  `(progn
+     (defun ,name ,args ,@body)
+     (export ',name)))
 
 (defun strf (fmt &rest args)
   (apply #'format nil fmt args))

@@ -1,7 +1,7 @@
-(defpackage :lists-server.verhoeff
+(defpackage :lists.verhoeff
   (:use :cl)
   (:export check-digit valid-p))
-(in-package :lists-server.verhoeff)
+(in-package :lists.verhoeff)
 
 ;;; Verhoeff algorithm (base-10)
 ;;; Chat-GPT-generated 2025-12-19

@@ -1,9 +1,9 @@
-(defpackage :lists-server.storage
-  (:use :cl :lists-server.utils)
-  (:local-nicknames (:options :lists-server.options))
+(defpackage :lists.storage
+  (:use :cl :lists.utils)
+  (:local-nicknames (:options :lists.options))
   (:export db-path with-open-list-db db-exists create-db
            add set-status move-up move-down del read-list))
-(in-package :lists-server.storage)
+(in-package :lists.storage)
 
 (defun db-path (list-id)
   (format nil "~a/~a/~a/~a/~a.sqlite"

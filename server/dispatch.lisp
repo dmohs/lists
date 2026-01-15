@@ -1,4 +1,9 @@
-(in-package :lists-server)
+(defpackage :lists.dispatch
+  (:use :cl :sb-bsd-sockets
+        :lists.challenge :lists.http :lists.list :lists.req :lists.utils)
+  (:local-nicknames (:verhoeff :lists.verhoeff))
+  (:export start-tcp-server start-tcp-server-thread))
+(in-package :lists.dispatch)
 
 (defparameter *list-groups* '(5 4)) ; n groups of m digits each
 (defparameter *group-sep* #\-)
@@ -123,7 +128,7 @@
   (if-let (list-id (parse-list-id (car path-parts)))
     (when (verhoeff-valid-or-finish req list-id)
       (if (eq :get (req-method req))
-          (finish-http-with-file req "../webui/html/index.html")
+          (finish-http-with-file req "../webui/html/list.html")
           (finish-405-method-not-allowed req '(:get))))
     (finish-404-not-found req)))
 
@@ -161,3 +166,4 @@
           ;; (req-log req "headers: ~a" (req-headers req))
           (dispatch req)))
     (format t "~a: Empty request.~%" req-id)))
+(export 'handle-request)

@@ -1,4 +1,6 @@
-(in-package :lists-server)
+(defpackage :lists.challenge
+  (:use :cl :lists.http :lists.req :lists.utils))
+(in-package :lists.challenge)
 
 (defparameter *secret* "notasecret")
 (defparameter *difficulty* 1)
@@ -21,6 +23,18 @@
        (sha256-hex (string-concat (create-challenge list-id) suffix)))
       (string-matches-difficulty-p
        (sha256-hex (string-concat (create-challenge list-id 1) suffix)))))
+(export 'challenge-response-suffix-valid-p)
+
+(defun pow-valid-p (headers list-id)
+  (let ((pow (cdr (assoc "PoW" headers :test #'equalp))))
+    (if (not pow)
+        (values nil :missing)
+        (if (and
+             (not (string= "invalid" pow)) ; allow for testing
+             (challenge-response-suffix-valid-p list-id pow))
+            (values t nil)
+            (values nil :invalid)))))
+(export 'pow-valid-p)
 
 (defun handle-get-list-challenge (req list-id)
   (if (eq :get (req-method req))
@@ -30,6 +44,7 @@
                           :encode (if (string-ends-with-p (req-path req) ".lisp")
                                       :lisp :json))
       (finish-405-method-not-allowed req '(:get))))
+(export 'handle-get-list-challenge)
 
 (defun compute-pow (list-id)
   (let ((challenge (create-challenge list-id 1)))

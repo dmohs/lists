@@ -1,6 +1,6 @@
-(defpackage :lists-server.options
-  (:use :cl :lists-server.utils)
-  (:export *data-dir*))
-(in-package :lists-server.options)
+(defpackage :lists.options
+  (:use :cl))
+(in-package :lists.options)
 
 (defparameter *data-dir* "data")
+(export '*data-dir*)
