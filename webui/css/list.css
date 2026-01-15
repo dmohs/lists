@@ -10,6 +10,7 @@
 
 .list-body {
   margin: 0.5rem;
+  margin-top: 1rem;
 }
 
 .list .list-item {
@@ -55,6 +56,10 @@
 .list .order {
   margin-left: 0.5rem;
   font-size: 50%;
+}
+
+.add-root {
+  margin-top: 0.5rem;
 }
 
 .add-root button {
