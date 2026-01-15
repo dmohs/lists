@@ -5,6 +5,18 @@ import * as l from './log.mjs';
 import {isString, qid, qs, qsa} from './utils.mjs';
 import * as u from './utils.mjs';
 
+const loadLists = () => {
+  qs('#lists-container ul').map(c => {
+    u.lsGetOr([])('list-ids').then(ids => ids.map(id => {
+      const el = document.getElementById('list-link-template').content.cloneNode(true);
+      const a = el.querySelector('a');
+      a.href = '/lists/'+id;
+      a.textContent = id;
+      c.appendChild(el);
+    }));
+  });
+};
+
 const main = () => {
   l.addListeners();
   log({
@@ -13,6 +25,7 @@ const main = () => {
     canHover: u.canHover(),
     cannotHover: u.cannotHover()
   });
+  loadLists();
   document.documentElement.style.visibility = 'visible';
 
   qid('create').map(el => { el.addEventListener('click', e => {

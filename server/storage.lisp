@@ -26,8 +26,7 @@
     (if (probe-file dbp)
         nil
         (progn
-          (sqlite:with-open-database (db dbp)
-            (sqlite:execute-non-query db (read-file "schema.sql")))
+          (uiop:run-program (append options:*sqlite3-cmd* (list dbp ".read schema.sql")))
           t))))
 
 (defun add (db label &key (gap 1000000000))
@@ -110,13 +109,10 @@ returning ord
     (list 'x label deleted?)))
 
 (defun read-list (list-id)
-  (handler-case
+  (if (db-exists list-id)
       (with-open-list-db (db list-id)
         (values
          (sqlite:execute-to-list
           db "select status,ord,label from list order by ord")
          t))
-    (sqlite:sqlite-error (e)
-      (if (eq :cantopen (sqlite:sqlite-error-code e))
-          (values nil nil)
-          (error e)))))
+      (values nil nil)))
