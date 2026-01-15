@@ -151,7 +151,7 @@ const fetchList = () =>
         }
         if (r.status === 404) {
           if (JSON.parse(localStorage.getItem('list-ids')).includes(listId)) {
-            return createList().then(_ => fetchList());
+            return createList().then(u.rejectBadResponse).then(_ => fetchList());
           } else {
             qid('not-found').map(el => { el.classList.remove('hidden'); });
             return null;
@@ -166,6 +166,12 @@ const fetchList = () =>
 
 const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});
 
+const saveListId = () => u.lsGetOr([])('list-ids').then(ids => {
+  if (!ids.includes(listId)) {
+    u.lsPut('list-ids')([...ids, listId]);
+  }
+});
+
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   document.getElementById('list-title').textContent = 'List '+listId;
@@ -178,7 +184,7 @@ const main = () => {
     cannotHover: u.cannotHover()
   });
 
-  fetchList().then(ignoreIfNull).then(renderList);
+  fetchList().then(ignoreIfNull).then(renderList).then(saveListId);
   [document.querySelector('.list')].map(el => {
     el.addEventListener('click', listClickEventListener)
   });
