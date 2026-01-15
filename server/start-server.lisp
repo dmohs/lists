@@ -1,3 +1,3 @@
 (load "main.lisp")
 (setf lists-server.options:*data-dir* "/data")
-(lists-server::start-server :tcp-port 8080)
+(lists.server:start-tcp-server 8080 :proxy-protocol :v2)

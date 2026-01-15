@@ -6,5 +6,9 @@
 }
 
 lists.mohs.dev {
-  reverse_proxy lists-service:8080
+  reverse_proxy lists-service:8080 {
+    transport http {
+        proxy_protocol v2
+    }
+  }
 }
