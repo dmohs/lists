@@ -1,6 +1,6 @@
 FROM registry.fedoraproject.org/fedora:42
 
-RUN dnf -y install sbcl \
+RUN dnf -y install sbcl sqlite3 \
   && dnf -y clean all
 
 RUN useradd -r -u 10001 -m -d /home/app app
