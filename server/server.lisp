@@ -1,6 +1,7 @@
-(defpackage :lists.server
-  (:use :cl :sb-bsd-sockets :lists.utils)
-  (:export start-tcp-server start-tcp-server-thread))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.server)
+    (defpackage :lists.server
+      (:use :cl :sb-bsd-sockets :lists.utils))))
 (in-package :lists.server)
 (require :sb-concurrency)
 
@@ -238,7 +239,9 @@ Content-Length: 0\r\n\r\n"
                    (enqueue-client client-ip req-id client-sock csstream)
                  (when (not enqueued?)
                    (reject-request csstream reject-reason))))))))))
+(export 'start-tcp-server)
 
 (defun start-tcp-server-thread (&rest args)
   (sb-thread:make-thread (lambda () (apply #'start-tcp-server args))
                          :name "server"))
+(export 'start-tcp-server-thread)

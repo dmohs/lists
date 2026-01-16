@@ -1,8 +1,9 @@
-(defpackage :lists.dispatch
-  (:use :cl :sb-bsd-sockets
-        :lists.challenge :lists.http :lists.list :lists.req :lists.utils)
-  (:local-nicknames (:verhoeff :lists.verhoeff))
-  (:export start-tcp-server start-tcp-server-thread))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.dispatch)
+    (defpackage :lists.dispatch
+      (:use :cl :sb-bsd-sockets
+            :lists.challenge :lists.http :lists.list :lists.req :lists.utils)
+      (:local-nicknames (:verhoeff :lists.verhoeff)))))
 (in-package :lists.dispatch)
 
 (defparameter *list-groups* '(5 4)) ; n groups of m digits each
