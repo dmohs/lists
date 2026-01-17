@@ -8,7 +8,7 @@ import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
 let pow = null;
-const apiDelayMs = 1000;
+const apiDelayMs = 0;
 
 const fetchApi = (path, fetchArgs) => u.delay(apiDelayMs)
       .then(() => {
