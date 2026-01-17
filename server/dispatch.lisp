@@ -105,7 +105,7 @@
   (if-let (list-id (parse-list-id (car path-parts)))
       (with-valid-verhoeff (req list-id)
         (with-methods (req)
-          (:get (finish-with-file req "../webui/html/list.html"))))
+          (:get (finish-with-file req "../webui/list/list.html"))))
     (finish-404-not-found req)))
 
 (defun dispatch-static (req file-path-rel)
@@ -125,10 +125,10 @@
     (cond
       ((string= "api" root) (dispatch-api req (cdr parts)))
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
-      ((string= "favicon.ico" root) (dispatch-static req "img/favicon.ico"))
+      ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
       ((string= "time" root) (finish-200-text (req-stream req) (http-date)))
-      ((null root) (dispatch-static req "html/index.html"))
+      ((null root) (dispatch-static req "index/index.html"))
       (t (finish-404-not-found req)))))
 
 (defun handle-request (req-id stream)

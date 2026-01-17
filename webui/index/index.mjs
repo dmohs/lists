@@ -1,9 +1,9 @@
-import * as eh from './error-handling.mjs';
-import * as ch from './challenge.mjs';
-import {log} from './log.mjs';
-import * as l from './log.mjs';
-import {isString, qid, qs, qsa} from './utils.mjs';
-import * as u from './utils.mjs';
+import * as eh from '../common/error-handling.mjs';
+import * as ch from '../common/challenge.mjs';
+import {log} from '../common/log.mjs';
+import * as l from '../common/log.mjs';
+import {isString, qid, qs, qsa} from '../common/utils.mjs';
+import * as u from '../common/utils.mjs';
 
 const loadLists = () => {
   qs('#lists-container ul').map(c => {
