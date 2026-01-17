@@ -4,7 +4,7 @@ import * as u from './utils.mjs'
 
 const maxAttemptCount = 1000
 
-export const solve = async (challenge, difficulty) => {
+export const solve = async ({challenge, difficulty}) => {
   log('solveChallenge: '+challenge+', difficulty: '+difficulty
       +', max attempts: '+maxAttemptCount);
   const encoder = new TextEncoder()

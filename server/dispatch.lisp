@@ -27,29 +27,42 @@
 	    do (push (split-header line) headers-acc))
       (nreverse headers-acc)))
 
-(defun reject-pow (req reason)
-  (if (eq :missing reason)
-      (finish-401-unauthorized
-       req :code :pow-missing :message "Missing PoW header.")
-      (finish-401-unauthorized
-       req :code :pow-invalid :message "Incorrect PoW value.")))
+(defmacro with-valid-pow-header ((req list-id) &body body)
+  `(multiple-value-bind (valid? invalid-reason)
+       (pow-valid-p (req-headers ,req) ,list-id)
+     (if valid?
+         (progn ,@body)
+         (if (eq :missing invalid-reason)
+             (finish-401-unauthorized
+              ,req :code :pow-missing :message "Missing PoW header.")
+             (finish-401-unauthorized
+              ,req :code :pow-invalid :message "Incorrect PoW value.")))))
 
 (defun dispatch-api-list-verb (req list-id verb)
-  (flet ((method-p (method) (eq method (req-method req))))
-    (cond
-      ((string= "challenge" verb)
-       (if (method-p :get)
-           (handle-get-list-challenge req list-id)
-           (finish-405-method-not-allowed req '(:get))))
-      ((string= "changes" verb)
-       (if (method-p :post)
-           (handle-post-list-changes req list-id)
-           (finish-405-method-not-allowed req '(:post))))
-      ((string= "diff" verb)
-       (if (method-p :post)
-           (handle-create-diff req list-id)
-           (finish-405-method-not-allowed req '(:post))))
-      (t (finish-404-not-found req)))))
+  (cond
+    ;; Challenge is the only one that does not require a PoW header, so perhaps it
+    ;; belongs at GET /challenge/list-id.
+    ((string= "challenge" verb)
+     (with-methods (req)
+       (:get (finish-http-stream
+              req
+              :body (lists.challenge:get-challenge-body list-id)
+              :encode :json))))
+    ((string= "changes" verb)
+     (with-methods (req)
+       (:post (with-valid-pow-header (req list-id)
+                (handle-post-list-changes req list-id)))))
+    ((string= "diff" verb)
+     (with-methods (req)
+       (:post (with-valid-pow-header (req list-id)
+                (handle-create-diff req list-id)))))
+    ((string= "config" verb)
+     (with-methods (req)
+       (:get (with-valid-pow-header (req list-id)
+               (lists.list:handle-get-config req list-id)))
+       (:post (with-valid-pow-header (req list-id)
+                (lists.list:handle-post-config-values req list-id)))))
+    (t (finish-404-not-found req))))
 
 (defun parse-list-id (s)
   (when-let (groups (parse-groups s
@@ -59,87 +72,49 @@
                                   #'digit-char-p))
     (string-join groups "-")))
 
-(defun verhoeff-valid-or-finish (req list-id)
-  (if (verhoeff:valid-p list-id)
-      t
-      (let ((check-digit (verhoeff:check-digit
-                          (subseq list-id 0 (1- (length list-id))))))
-        (finish-400-bad-request
-         req
-         (format nil "Bad check digit ~a. Expected ~a."
-                 (subseq list-id (1- (length list-id)))
-                 check-digit)))))
+(defmacro with-valid-verhoeff ((req list-id) &body body)
+  `(if (verhoeff:valid-p ,list-id)
+       (progn ,@body)
+       (let ((len (length ,list-id)))
+         (finish-400-bad-request
+          ,req
+          (format nil "Bad check digit ~a. Expected ~a."
+                  (subseq ,list-id (1- len))
+                  (verhoeff:check-digit (subseq ,list-id 0 len)))))))
 
 (defun dispatch-api (req path-parts)
-  (flet ((method-p (method) (eq method (req-method req))))
-    (cond
-      ((string= "lists" (car path-parts))
-       (let ((list-id (parse-list-id (cadr path-parts))))
-         (if list-id
-             (when (verhoeff-valid-or-finish req list-id)
-               (let ((list-verb (caddr path-parts)))
-                 (if (null list-verb)
-                     (multiple-value-bind (valid? reason)
-                         (pow-valid-p (req-headers req) list-id)
-                       (if valid?
-                           (cond
-                             ((method-p :get)
-                              (handle-get-list req list-id))
-                             ((method-p :post)
-                              (handle-create-list req list-id))
-                             (t (finish-405-method-not-allowed req '(:get :post))))
-                           (reject-pow req reason)))
-                     (dispatch-api-list-verb req list-id list-verb))))
-             (finish-404-not-found req))))
-      ((string= "random-list-id" (car path-parts))
-       (finish-http-stream req :body (random-list-id)))
-      (t (finish-404-not-found req)))))
-
-(defun content-type-from-ext (pathname)
   (cond
-    ((some #'(lambda (suffix) (string-ends-with-p pathname suffix)) '(".js" ".mjs"))
-     "text/javascript")
-    ((string-ends-with-p pathname ".css") "text/css")
-    ((string-ends-with-p pathname ".ico") "image/x-icon")
-    ((string-ends-with-p pathname ".html") "text/html")
-    ((string-ends-with-p pathname ".svg") "image/svg+xml")
-    (t "text/plain")))
-
-(defun finish-http-with-file (req pathname &key (buffer-size 8192))
-  "Chat GPT. Copy PATHNAME to STREAM efficiently. Suitable for sockets or file streams."
-  (let ((etype '(unsigned-byte 8)))
-    (with-open-file (in pathname
-                        :direction :input
-                        :element-type etype)
-      (let ((len (file-length in)))
-        (->! (req-stream req) respond-200-ok
-             (http-write-ln (format nil "content-type: ~a; charset=utf-8"
-                                    (content-type-from-ext pathname)))
-             (h-content-length len)
-             h-close
-             h-end)
-        (let ((buffer (make-array buffer-size :element-type etype)))
-          (loop for count = (read-sequence buffer in)
-                while (> count 0)
-                do (write-sequence buffer (req-stream req) :end count)))
-        (req-log req "~a: ~a bytes" pathname len))))
-  (finish-output (req-stream req)))
+    ((string= "lists" (car path-parts))
+     (let ((list-id (parse-list-id (cadr path-parts))))
+       (if list-id
+           (with-valid-verhoeff (req list-id)
+             (let ((list-verb (caddr path-parts)))
+               (if (null list-verb)
+                   (with-methods (req)
+                     (:get (with-valid-pow-header (req list-id)
+                             (handle-get-list req list-id)))
+                     (:post (with-valid-pow-header (req list-id)
+                              (handle-create-list req list-id))))
+                   (dispatch-api-list-verb req list-id list-verb))))
+           (finish-404-not-found req))))
+    ((string= "random-list-id" (car path-parts))
+     (finish-http-stream req :body (random-list-id)))
+    (t (finish-404-not-found req))))
 
 (defun dispatch-lists-endpoints (req path-parts)
   (if-let (list-id (parse-list-id (car path-parts)))
-    (when (verhoeff-valid-or-finish req list-id)
-      (if (eq :get (req-method req))
-          (finish-http-with-file req "../webui/html/list.html")
-          (finish-405-method-not-allowed req '(:get))))
+      (with-valid-verhoeff (req list-id)
+        (with-methods (req)
+          (:get (finish-with-file req "../webui/html/list.html"))))
     (finish-404-not-found req)))
 
 (defun dispatch-static (req file-path-rel)
-    (if (eq :get (req-method req))
-        (let ((pathname (format nil "../webui/~a" file-path-rel)))
-          (if (probe-file pathname)
-              (finish-http-with-file req pathname)
-              (finish-404-not-found req)))
-        (finish-405-method-not-allowed req '(:get))))
+  (with-methods (req)
+    (:get
+     (let ((pathname (format nil "../webui/~a" file-path-rel)))
+       (if (probe-file pathname)
+           (finish-with-file req pathname)
+           (finish-404-not-found req))))))
     
 (defun dispatch (req)
   (let* ((parts (string-split

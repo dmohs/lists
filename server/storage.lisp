@@ -1,8 +1,10 @@
-(defpackage :lists.storage
-  (:use :cl :lists.utils)
-  (:local-nicknames (:options :lists.options))
-  (:export db-path with-open-list-db db-exists create-db
-           add set-status move-up move-down del read-list))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.storage)
+    (defpackage :lists.storage
+      (:use :cl :lists.utils)
+      (:local-nicknames (:options :lists.options))
+      (:export db-path with-open-list-db db-exists create-db
+               add set-status move-up move-down del read-list))))
 (in-package :lists.storage)
 
 (defun db-path (list-id)
@@ -41,11 +43,13 @@ returning ord
     (list 'a label new-order)))
 
 (defun set-status (db label status)
-  (sqlite:execute-non-query
-   db
-   "update list set status=? where label=?"
-   status label)
-  (list 's label status))
+  (list
+   's
+   label
+   (sqlite:execute-single
+    db
+    "update list set status=? where label=? returning status"
+    status label)))
 
 (defun move-up (db label &key (gap 1000000000))
   (let ((new-order (sqlite:execute-single
@@ -116,3 +120,24 @@ returning ord
           db "select status,ord,label from list order by ord")
          t))
       (values nil nil)))
+
+(defun read-config (list-id)
+  (if (db-exists list-id)
+      (with-open-list-db (db list-id)
+        (values
+         (mapcar (lambda (x) (apply #'cons x))
+                 (sqlite:execute-to-list db "select k,v from config"))
+         t))
+      (values nil nil)))
+(export 'read-config)
+
+(defun write-config-values (list-id alist)
+  (when (db-exists list-id)
+    (with-open-list-db (db list-id)
+      (dolist (kv alist)
+        (sqlite:execute-single db "
+insert into config (k,v) values (?,?)
+on conflict(k) do update set v=excluded.v
+"
+                               (string-downcase (symbol-name (car kv))) (cdr kv))))))
+(export 'write-config-values)

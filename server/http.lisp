@@ -1,5 +1,7 @@
-(defpackage :lists.http
-  (:use :cl :lists.req :lists.utils))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.http)
+    (defpackage :lists.http
+      (:use :cl :lists.req :lists.utils))))
 (in-package :lists.http)
 
 (defun http-write-str (stream str)
@@ -52,6 +54,10 @@
   (http-respond stream 405 "Method Not Allowed"))
 (export 'respond-405-method-not-allowed)
 
+(defun respond-500-internal-server-error (stream)
+  (http-respond stream 500 "Internal Server Error"))
+(export 'respond-500-internal-server-error)
+
 (defun h-allow (stream methods)
   (http-write-ln stream (format nil "allow: ~a" methods)))
 (export 'h-allow)
@@ -82,37 +88,6 @@
 (defun h-end (stream)
   (http-write-ln stream ""))
 (export 'h-end)
-
-(defun finish-http-stream (req &key (status #'respond-200-ok)
-                                    body encode)
-  (let ((body (case encode
-                (:json (json:encode-json-to-string body))
-                (:lisp (with-output-to-string (s)
-                         (pprint body s)
-                         (write-char #\Newline s)))
-                (t body))))
-    (req-log req "~a ~a (~a bytes)" status encode (length body))
-    (flet ((finish-status (s) (funcall status s))
-           (maybe-content-type (s)
-             (when body
-               (case encode
-                 (:json (h-text/javascript s))
-                 (:lisp (h-text/plain s))
-                 (t (h-text/plain s)))))
-           (maybe-content-length (s)
-             (when body
-               (h-content-length s (length body))))
-           (maybe-write-body (s)
-             (when body
-               (http-write-str s body))))
-      (->! (req-stream req) respond-200-ok
-           maybe-content-type
-           maybe-content-length
-           h-close
-           h-end
-           maybe-write-body
-           finish-output))))
-(export 'finish-http-stream)
 
 (defun finish-200-text (stream body)
   (->! stream respond-200-ok
@@ -169,14 +144,161 @@
 (export 'finish-404-not-found)
 
 (defun finish-405-method-not-allowed (req methods)
-  (let ((body "Method not allowed"))
+  (req-log req "405 Method Not Allowed")
+  (let ((body "Method not allowed")
+        (allowed-methods (string-join (mapcar #'symbol-name methods) ", ")))
     (->! (req-stream req)
 	 respond-405-method-not-allowed
 	 h-text/plain
 	 (h-content-length (length body))
-   (h-allow methods)
+   (h-allow allowed-methods)
 	 h-close
 	 h-end
 	 (http-write-str body)
 	 finish-output)))
 (export 'finish-405-method-not-allowed)
+
+(defun finish-408-request-timeout (req seconds-waited)
+  (req-log req "408 Request Timeout")
+  (let ((body (format nil "Request timed out after ~a seconds."
+                      seconds-waited)))
+    (->! (req-stream req)
+         (http-respond 408 "Request Timeout")
+         h-text/plain
+         (h-content-length (length body))
+         h-close
+         h-end
+         (http-write-str body)
+         finish-output)))
+(export 'finish-408-request-timeout)
+
+(defun finish-411-length-required (req)
+  (req-log req "411 Length Required")
+  (let ((body "Missing or invalid Content-Length header."))
+    (->! (req-stream req)
+         (http-respond 411 "Length Required")
+         h-text/plain
+         (h-content-length (length body))
+         h-close
+         h-end
+         (http-write-str body)
+         finish-output)))
+(export 'finish-411-length-required)
+
+(defun finish-413-content-too-large (req max-allowed-bytes)
+  (req-log req "413 Content Too Large")
+  (let ((body (format nil "Request body too large. Maximum size is ~a bytes."
+                      max-allowed-bytes)))
+    (->! (req-stream req)
+         (http-respond 413 "Content Too Large")
+         h-text/plain
+         (h-content-length (length body))
+         h-close
+         h-end
+         (http-write-str body)
+         finish-output)))
+(export 'finish-413-content-too-large)
+
+(defun finish-500-internal-server-error (stream)
+  (let ((body "Server error. Sorry about that."))
+    (->! stream
+	 respond-500-internal-server-error
+	 h-text/plain
+	 (h-content-length (length body))
+	 h-close
+	 h-end
+	 (http-write-str body)
+	 finish-output)))
+(export 'finish-500-internal-server-error)
+
+(defun finish-http-stream (req &key (status #'respond-200-ok)
+                                    body encode)
+  (let ((body (case encode
+                (:json (json:encode-json-to-string body))
+                (:lisp (with-output-to-string (s)
+                         (pprint body s)
+                         (write-char #\Newline s)))
+                (t body))))
+    (req-log req "~a ~a (~a bytes)" status encode (length body))
+    (flet ((finish-status (s) (funcall status s))
+           (maybe-content-type (s)
+             (when body
+               (case encode
+                 (:json (h-text/javascript s))
+                 (:lisp (h-text/plain s))
+                 (t (h-text/plain s)))))
+           (maybe-content-length (s)
+             (when body
+               (h-content-length s (length body))))
+           (maybe-write-body (s)
+             (when body
+               (http-write-str s body))))
+      (->! (req-stream req) respond-200-ok
+           maybe-content-type
+           maybe-content-length
+           h-close
+           h-end
+           maybe-write-body
+           finish-output))))
+(export 'finish-http-stream)
+
+(defun content-type-from-ext (pathname)
+  (cond
+    ((some #'(lambda (suffix) (string-ends-with-p pathname suffix)) '(".js" ".mjs"))
+     "text/javascript")
+    ((string-ends-with-p pathname ".css") "text/css")
+    ((string-ends-with-p pathname ".ico") "image/x-icon")
+    ((string-ends-with-p pathname ".html") "text/html")
+    ((string-ends-with-p pathname ".svg") "image/svg+xml")
+    (t "text/plain")))
+(export 'content-type-from-ext)
+
+(defun finish-with-file (req pathname &key (buffer-size 8192))
+  "Chat GPT. Copy PATHNAME to STREAM efficiently. Suitable for sockets or file streams."
+  (let ((etype '(unsigned-byte 8)))
+    (with-open-file (in pathname
+                        :direction :input
+                        :element-type etype)
+      (let ((len (file-length in)))
+        (->! (req-stream req) respond-200-ok
+             (http-write-ln (format nil "content-type: ~a; charset=utf-8"
+                                    (content-type-from-ext pathname)))
+             (h-content-length len)
+             h-close
+             h-end)
+        (let ((buffer (make-array buffer-size :element-type etype)))
+          (loop for count = (read-sequence buffer in)
+                while (> count 0)
+                do (write-sequence buffer (req-stream req) :end count)))
+        (req-log req "~a: ~a bytes" pathname len))))
+  (finish-output (req-stream req)))
+(export 'finish-with-file)
+
+(defmacro with-methods ((req) &body clauses)
+  (let ((m (gensym "METHOD"))
+        (methods (mapcar #'car clauses)))
+    `(let ((,m (req-method ,req)))
+       (cond
+         ,@(mapcar (lambda (clause)
+                     `((eq ,m ,(car clause)) ,@(cdr clause)))
+                   clauses)
+         (t (finish-405-method-not-allowed ,req ',methods))))))
+(export 'with-methods)
+
+(defmacro with-required-content-length ((len-var max-len req) &body body)
+  `(let ((len-str (cdr (assoc "content-length" (req-headers ,req) :test #'equalp))))
+     (if (null len-str)
+         (finish-411-length-required ,req)
+         (let ((,len-var (parse-integer len-str :junk-allowed t)))
+           (if (> ,len-var ,max-len)
+               (finish-413-content-too-large ,req ,max-len)
+               (progn ,@body))))))
+(export 'with-required-content-length)
+
+(defmacro with-request-timeout ((req seconds) &body body)
+  `(handler-case
+       (sb-sys:with-deadline (:seconds ,seconds)
+         ,@body)
+     (sb-sys:deadline-timeout ()
+       (finish-408-request-timeout ,req ,seconds))))
+(export 'with-request-timeout)

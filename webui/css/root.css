@@ -67,13 +67,6 @@ input, button, textarea, select {
   display: none;
 }
 
-#title-bar {
-  position: fixed;
-  top: 0;
-  width: 100%;
-  background: var(--bgcolor);
-}
-
 #status {
   position: absolute;
   top: 2px;

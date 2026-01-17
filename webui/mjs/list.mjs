@@ -2,7 +2,7 @@ import * as eh from './error-handling.mjs';
 import * as ch from './challenge.mjs';
 import {log} from './log.mjs';
 import * as l from './log.mjs';
-import {isString, qid, qs, qsa} from './utils.mjs';
+import {isString, eqs, qid, qs, qsa} from './utils.mjs';
 import * as u from './utils.mjs';
 
 const gap = 1_000_000_000;
@@ -160,7 +160,7 @@ const fetchList = () =>
         return null;
       })
       : fetchApi('/challenge').then(r => r.json())
-      .then(({challenge, difficulty}) => ch.solve(challenge, difficulty))
+      .then(ch.solve)
       .then(solution => { pow = solution; })
       .then(_ => fetchList());
 
@@ -172,9 +172,14 @@ const saveListId = () => u.lsGetOr([])('list-ids').then(ids => {
   }
 });
 
+const setPageTitle = n => {
+  document.title = 'List '+n;
+  document.getElementById('list-title').textContent = n;
+};
+
 const main = () => {
   document.documentElement.style.visibility = 'visible';
-  document.getElementById('list-title').textContent = 'List '+listId;
+  setPageTitle(listId);
 
   l.addListeners();
   log({
@@ -184,35 +189,81 @@ const main = () => {
     cannotHover: u.cannotHover()
   });
 
-  fetchList().then(ignoreIfNull).then(renderList).then(saveListId);
+  fetchList().then(ignoreIfNull).then(renderList).then(saveListId)
+    .then(id => fetchApi('/config', {headers: {pow}})).then(u.rejectBadResponse)
+    .then(r => r.json())
+    .then(config => config.name).then(name => {
+      if (name) {
+        setPageTitle(name);
+      }
+    });
+
   [document.querySelector('.list')].map(el => {
-    el.addEventListener('click', listClickEventListener)
+    el.addEventListener('click', listClickEventListener);
   });
   qs('.btn.add').map(el => {
-    el.addEventListener('click', e => { showAddItemPanel() })
+    el.addEventListener('click', e => { showAddItemPanel() });
   });
   qs('#add-item input').map(el => {
     // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
     el.addEventListener('keydown', e => {
       if (e.keyCode === 13) { // Enter
-        addItem(e.target)
+        addItem(e.target);
       } else if (e.keyCode === 27) { // Escape
         hideAddItemPanel();
       }
-    })
+    });
   });
   qs('.btn.delete').map(el => {
-    el.addEventListener('click', e => { deleteCheckedItems() })
+    el.addEventListener('click', e => { deleteCheckedItems(); });
+  });
+
+  eqs('#title-bar')().then(tb => {
+    eqs('h1')(tb).then(el => el.addEventListener('click', e => {
+      eqs('.btn.rename')(tb).then(btn => {
+        btn.classList.remove('hidden');
+        setTimeout(() => { btn.classList.add('hidden'); }, 3_000);
+      });
+    }));
+    eqs('.btn.rename')(tb).then(btn => btn.addEventListener('click', e => {
+      btn.classList.add('hidden');
+      eqs('.rename-ctr input')(tb).then(input => eqs('h1')(tb).then(h1 => {
+        input.value = h1.textContent;
+        input.select();
+        h1.classList.add('hidden');
+      }));
+      eqs('.rename-ctr')(tb).then(ctr => {
+        ctr.classList.remove('hidden');
+      });
+    }));
+    eqs('.rename-ctr button.cancel')(tb).then(b => b.addEventListener('click', e => {
+      eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
+      eqs('h1')(tb).then(h1 => h1.classList.remove('hidden'));
+    }));
+    eqs('.rename-ctr button.save')(tb).then(b => b.addEventListener('click', e => {
+      eqs('.rename-ctr input')(tb).then(input => {
+        fetchApi('/config', {
+          headers: {pow},
+          method: 'POST',
+          body: JSON.stringify({name: input.value.trim()})
+        });
+        eqs('h1')(tb).then(h1 => {
+          h1.textContent = input.value.trim();
+          h1.classList.remove('hidden');
+          eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
+        });
+      });
+    }));
   });
 
   // l.showLog();
   // eh.testErrorHandling();
-}
+};
 
 eh.installRootErrorHandler();
 
-const listId = window.location.pathname.split('/').slice(-1)[0]
+const listId = window.location.pathname.split('/').slice(-1)[0];
 document.title = 'List '+listId;
 
 // document.addEventListener('DOMContentLoaded', main)
-window.addEventListener('load', main)
+window.addEventListener('load', main);

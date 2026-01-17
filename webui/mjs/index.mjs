@@ -7,15 +7,43 @@ import * as u from './utils.mjs';
 
 const loadLists = () => {
   qs('#lists-container ul').map(c => {
-    u.lsGetOr([])('list-ids').then(ids => ids.map(id => {
-      const el = document.getElementById('list-link-template').content.cloneNode(true);
-      const a = el.querySelector('a');
-      a.href = '/lists/'+id;
-      a.textContent = id;
-      c.appendChild(el);
-    }));
+    u.lsGetOr({})('list-configs').then(configsById => {
+      u.lsGetOr([])('list-ids').then(ids => ids.map(id => {
+        const el = document.getElementById('list-link-template').content.cloneNode(true);
+        el.querySelector('li').id ='item-list-'+id;
+        const a = el.querySelector('a');
+        a.href = '/lists/'+id;
+        a.textContent = configsById[id]?.name ?? id;
+        c.appendChild(el);
+      }));
+    });
   });
 };
+
+const fetchListConfig = listId =>
+      fetch('/api/lists/'+listId+'/challenge').then(u.rejectBadResponse)
+      .then(r => r.json())
+      .then(ch.solve)
+      .then(solution => ({pow: solution}))
+      .then(headers => fetch('/api/lists/'+listId+'/config', {headers}))
+      .then(u.rejectBadResponse)
+      .then(r => r.json());
+
+const fetchConfigs = () =>
+      u.lsGetOr([])('list-ids')
+      .then(ids => Promise.allSettled(ids.map(id => fetchListConfig(id)))
+            .then(results => results.map(r => r.value))
+            .then(configs =>
+              ids.reduce((acc, id, i) => ({...acc, [id]: configs[i]}), {})));
+
+const setListNames = configsById =>
+      u.lsGetOr([])('list-ids')
+      .then(ids => ids.map(id => {
+        const n = configsById[id]?.name;
+        if (n) {
+          qid('item-list-'+id).map(el => { el.querySelector('a').textContent = n; });
+        }
+      }));
 
 const main = () => {
   l.addListeners();
@@ -26,6 +54,7 @@ const main = () => {
     cannotHover: u.cannotHover()
   });
   loadLists();
+  fetchConfigs().then(u.lsPut('list-names')).then(setListNames);
   document.documentElement.style.visibility = 'visible';
 
   qid('create').map(el => { el.addEventListener('click', e => {

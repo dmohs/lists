@@ -1,5 +1,7 @@
-(defpackage :lists.challenge
-  (:use :cl :lists.http :lists.req :lists.utils))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.challenge)
+    (defpackage :lists.challenge
+      (:use :cl :lists.http :lists.req :lists.utils))))
 (in-package :lists.challenge)
 
 (defparameter *secret* "notasecret")
@@ -36,15 +38,10 @@
             (values nil :invalid)))))
 (export 'pow-valid-p)
 
-(defun handle-get-list-challenge (req list-id)
-  (if (eq :get (req-method req))
-      (finish-http-stream req
-                          :body `((:challenge . ,(create-challenge list-id 1))
-                                  (:difficulty . ,*difficulty*))
-                          :encode (if (string-ends-with-p (req-path req) ".lisp")
-                                      :lisp :json))
-      (finish-405-method-not-allowed req '(:get))))
-(export 'handle-get-list-challenge)
+(defun get-challenge-body (list-id)
+  `((:challenge . ,(create-challenge list-id 1))
+    (:difficulty . ,*difficulty*)))
+(export 'get-challenge-body)
 
 (defun compute-pow (list-id)
   (let ((challenge (create-challenge list-id 1)))

@@ -70,20 +70,21 @@
   (loop
    (multiple-value-bind (ip-addr req-id sock stream) (dequeue-client)
      (declare (ignore ip-addr sock)) ; TODO
-     (handler-case
-         (handler-bind
-             ((serious-condition
-               (lambda (e)
-                 (format t "~a: ERROR>>>>>~%" req-id)
-                 (princ e)
-                 (terpri *standard-output*)
-                 (sb-debug:print-backtrace :stream *standard-output*)
-                 (finish-output *standard-output*))))
-           (unwind-protect
-                (lists.dispatch:handle-request req-id stream)
-             (close stream)))
-       (serious-condition ()
-         (format t "~a: <<<<<ERROR. See stack trace.~%" req-id))))))
+     (unwind-protect
+          (handler-case
+              (handler-bind
+                  ((serious-condition
+                    (lambda (e)
+                      (format t "~a: ERROR>>>>>~%" req-id)
+                      (princ e)
+                      (terpri *standard-output*)
+                      (sb-debug:print-backtrace :stream *standard-output*)
+                      (finish-output *standard-output*))))
+                (lists.dispatch:handle-request req-id stream))
+            (serious-condition ()
+              (format t "~a: <<<<<ERROR. See stack trace.~%" req-id)
+              (lists.http:finish-500-internal-server-error stream)))
+       (close stream)))))
 
 (defvar *socket-listen-count* 128) ; TODO: Pick this intelligently
 (defvar *thread-count* 1)
