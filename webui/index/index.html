@@ -26,11 +26,20 @@
     <div id="create-container">
       <button id="create">Create a New List</button>
     </div>
-    <div id="show-logs-button-container"><button id="show-logs">Open Log</button></div>
+    <div id="button-bar">
+      <span class="left"></span>
+      <span class="right">
+        <button class="logs show">Open Log</button>
+      </span>
+    </div>
     <div class="log-root hidden">
       <h2>log</h2>
       <button id="hide-logs">close</button>
       <div id="log" class="messages"></div>
+    </div>
+    <div id="title-bar"> <!-- Low in the DOM so it is on top without z-index. -->
+      <h1>Lists</h1>
+      <div id="status"></div>
     </div>
     <script src="/static/index/index.mjs" type="module"></script>
   </body>
