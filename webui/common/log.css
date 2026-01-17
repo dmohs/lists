@@ -2,9 +2,8 @@
   bottom: var(--margin);
   border: 1px solid #fde;
   font-size: xx-small;
-  min-height: 0.5rem;
-  margin: 0.1rem;
-  margin-top: 1rem;
+  min-height: 2rem;
+  margin: 1rem 0.1rem 0.5rem 0.1rem;
   /* background: var(--bgcolor); */
   position: relative;
 }
@@ -19,7 +18,7 @@
   background: var(--bgcolor);
 }
 
-.log-root button {
+.log-root #hide-logs {
   position: absolute;
   top: 0;
   right: 1ch;
@@ -32,4 +31,11 @@
   white-space: pre-wrap;
   overflow-y: auto;
   overflow-wrap: anywhere; /* Wrap even without spaces */
+}
+
+.log-root button.clear {
+  position: absolute;
+  right: 1ch;
+  bottom: 0;
+  transform: translateY(50%);
 }

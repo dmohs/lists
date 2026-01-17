@@ -1,12 +1,28 @@
 export const isString = s => {
   return (typeof s === 'string' || s instanceof String);
-}
+};
 
 export const delay = ms =>
   new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
 
 export const rejectBadResponse = r => new Promise((res, rej) => {
   if (r.ok) { res(r); } else { rej(r); }
+});
+
+export const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});
+
+export const catchAndReject = f => promisedValue => Promise.reject(f(promisedValue));
+
+export const lsGet = k => new Promise((res, rej) => {
+  const v = localStorage.getItem(k);
+  if (v) { res(JSON.parse(v)); } else { rej(new Error('No value for key "'+k+'"')); }
+});
+
+export const lsGetOr = ifNull => k => lsGet(k).catch(e => ifNull);
+
+export const lsPut = k => v => new Promise((res, rej) => {
+  localStorage.setItem(k, JSON.stringify(v));
+  res(v);
 });
 
 export const qs = s => {
@@ -63,15 +79,3 @@ export const withFixedScroll = (sel, f) => {
     window.scrollBy(0, newY - y);
   });
 };
-
-export const lsGet = k => new Promise((res, rej) => {
-  const v = localStorage.getItem(k);
-  if (v) { res(JSON.parse(v)); } else { rej(new Error('No value for key "'+k+'"')); }
-});
-
-export const lsGetOr = ifNull => k => lsGet(k).catch(e => ifNull);
-
-export const lsPut = k => v => new Promise((res, rej) => {
-  localStorage.setItem(k, JSON.stringify(v));
-  res(v);
-});

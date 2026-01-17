@@ -2,7 +2,8 @@ import * as eh from '../common/error-handling.mjs';
 import * as ch from '../common/challenge.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
-import {isString, qid, qs, qsa} from '../common/utils.mjs';
+import * as s from '../common/status.mjs';
+import {isString, eqs, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const loadLists = () => {
@@ -21,12 +22,15 @@ const loadLists = () => {
 };
 
 const fetchListConfig = listId =>
-      fetch('/api/lists/'+listId+'/challenge').then(u.rejectBadResponse)
+      fetch('/api/lists/'+listId+'/challenge')
+      .then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
+      .then(s.logResponse)
       .then(r => r.json())
       .then(ch.solve)
       .then(solution => ({pow: solution}))
       .then(headers => fetch('/api/lists/'+listId+'/config', {headers}))
-      .then(u.rejectBadResponse)
+      .then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
+      .then(s.logResponse)
       .then(r => r.json());
 
 const fetchConfigs = () =>
@@ -46,13 +50,17 @@ const setListNames = configsById =>
       }));
 
 const main = () => {
-  l.addListeners();
+  l.addListeners(() => {
+    s.clearFailure();
+    log('Log cleared.');
+  });
   log({
     coarsePointer: u.isPointerCoarse(),
     finePointer: u.isPointerFine(),
     canHover: u.canHover(),
     cannotHover: u.cannotHover()
   });
+  s.startStatusTics();
   loadLists();
   fetchConfigs().then(u.lsPut('list-names')).then(setListNames);
   document.documentElement.style.visibility = 'visible';
@@ -62,8 +70,10 @@ const main = () => {
     .then(r => r.text()).then(t => t.trim())
     .then(listId => {
       u.lsGetOr([])('list-ids')
+        .then(ids => ids.includes(listId) ? Promise.reject(listId) : ids)
         .then(ids => [...ids, listId])
-        .then(u.lsPut('list-ids'));
+        .then(u.lsPut('list-ids'))
+        .catch();
       return listId;
     })
     .then(listId => { window.location.href = '/lists/'+listId; });

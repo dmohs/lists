@@ -5,7 +5,9 @@ export const log = (msg) => {
   qs('#log').map(el => {
     let s = null;
     if (isString(msg)) { s = msg; }
-    else if (msg instanceof Response) {
+    else if (msg instanceof Error) {
+      s = JSON.stringify({type: 'Error', name: msg.name, message: msg.message});
+    } else if (msg instanceof Response) {
       s = JSON.stringify({
         ok: msg.ok, status: msg.status, statusText: msg.statusText
       });
@@ -33,11 +35,16 @@ export const hideLog = () => {
   eqs('#button-bar button.logs.show')().then(el => { el.classList.remove('hidden'); });
 };
 
-export const addListeners = () => {
+export const addListeners = (onClear) => {
   eqs('#button-bar button.logs.show')().then(el => {
     el.addEventListener('click', e => { showLog(); });
   });
   qid('hide-logs').map(el => {
     el.addEventListener('click', e => { hideLog(); });
   });
+  eqs('.log-root button.clear')().then(b => b.addEventListener('click', e => {
+    eqs('#log')().then(el => { el.textContent = ''; });
+    hideLog();
+    if (onClear) { setTimeout(onClear, 0); }
+  }));
 };

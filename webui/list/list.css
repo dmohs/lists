@@ -80,14 +80,19 @@
 
 .list .order {
   margin-left: 0.5rem;
-  font-size: 50%;
-}
-
-.list .reorder-buttons {
+  font-size: 60%;
   display: none;
 }
+
+.list.reordering .list-item {
+  text-indent: -1rem;
+}
+.list .reorder-buttons {
+  display: none;
+  transform: translateY(-2%);
+}
 .list.reordering .reorder-buttons {
-  display: initial;
+  display: inline-block;
 }
 .list .reorder-buttons button {
   line-height: 1rem;

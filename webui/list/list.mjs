@@ -2,11 +2,69 @@ import * as eh from '../common/error-handling.mjs';
 import * as ch from '../common/challenge.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
+import * as s from '../common/status.mjs';
 import {isString, eqs, eqsa, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
 let pow = null;
+const apiDelayMs = 1000;
+
+const fetchApi = (path, fetchArgs) => u.delay(apiDelayMs)
+      .then(() => {
+        log('fetchApi: '+(fetchArgs?.method ?? 'GET')+' '+path);
+        return fetch('/api/lists/'+listId+(path ?? ''), fetchArgs);
+      }).then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
+      .then(s.logResponse);
+
+const createList = () => fetchApi(null, {method: 'POST', headers: {pow}});
+
+const fetchChallenge = () => fetchApi('/challenge').then(r => r.json());
+
+const fetchAndSetPow = () => fetchChallenge()
+      .then(ch.solve).catch(u.catchAndReject(s.pushStatusFailure))
+      .then(solution => { pow = solution; });
+
+const fetchList = (attempts = 1) => {
+  if (attempts > 2) { return null; }
+  if (pow) {
+    const path = '/api/lists/'+listId;
+    log('fetch: GET '+path);
+    return fetch(path, {headers: {pow}}).then(r => {
+      if (r.status === 200) {
+        s.logResponse(r);
+        return r.json();
+      }
+      else if (r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
+        pow = null;
+        return fetchAndSetPow().then(_ => fetchList(attempts++));
+      }
+      else if (r.status === 404) {
+        if (JSON.parse(localStorage.getItem('list-ids')).includes(listId)) {
+          return createList().then(_ => fetchList(attempts++));
+        } else {
+          eqs('#not-found').then(el => el.classList.remove('hidden'));
+          return null;
+        }
+      }
+      return null;
+    });
+  } else {
+    return fetchAndSetPow().then(_ => fetchList(attempts++));
+  }
+};
+
+const fetchConfig = () => fetchApi('/config', {headers: {pow}}).then(r => r.json());
+
+const postChanges = changes => fetchApi('/changes', {
+  method: 'POST', headers: {pow}, body: JSON.stringify(changes)
+}).then(r => r.json());
+
+const getOrder = orderEl => parseInt(orderEl.getAttribute('aria-value'));
+const setOrder = order => orderEl => {
+  orderEl.textContent = order.toLocaleString();
+  orderEl.setAttribute('aria-value', order);
+};
 
 const toggleDeleteButton = () => {
   const btn = document.getElementById('delete-btn');
@@ -15,7 +73,7 @@ const toggleDeleteButton = () => {
   } else {
     btn.disabled = true;
   }
-}
+};
 
 const renderListItem = item => {
   const [status, order, label] = item;
@@ -26,9 +84,9 @@ const renderListItem = item => {
     el.querySelector('.list-item').classList.add('unchecked');
   }
   el.querySelector('.label').textContent = label;
-  el.querySelector('.order').textContent = order;
+  eqs('.order')(el).then(setOrder(order));
   return el;
-}
+};
 
 const renderList = list => {
   const asText = list.map(item => (item[0] === 'c' ? 'X' : '_')+' '+item[2]).join('\n');
@@ -37,40 +95,15 @@ const renderList = list => {
   });
   qs('.list-body').map(el => { el.classList.remove('hidden'); });
   toggleDeleteButton();
-}
-
-const setStatusColorFromResponse = r => {
-  const bgColor = getComputedStyle(document.documentElement)
-        .getPropertyValue('--bgcolor');
-  qid('status').map(el => {
-    el.style.backgroundColor = r.ok ? '#080' : '#800';
-    setTimeout(() => { el.style.backgroundColor = bgColor; }, 3_000);
-  });
-  return r;
-}
-
-const postChanges = changes => {
-  const url = '/api/lists/'+listId+'/changes';
-  const method = 'POST';
-  log([method, url, changes]);
-  return fetch(url, {method, headers: {pow}, body: JSON.stringify(changes)})
-  .then(log).then(setStatusColorFromResponse).then(u.rejectBadResponse)
-  .then(r => r.json())
-  .then(changes => changes.map(c => {
-    if (c[0] === 'a') {
-      qsa('.list .list-item').map(el => {
-        if (el.querySelector('.label').textContent === c[1]) { // added label
-          el.querySelector('.order').textContent = c[2]; // new saved order
-        }
-      });
-    }
-  }));
-}
+};
 
 const listClickEventListener = e => {
-  const el = e.target.closest('.list .list-item'+(u.isPointerFine() ? ' .status' : ''))
-  if (!el) { return; }
-  const listItem = el.closest('.list .list-item');
+  if (u.isPointerFine()) {
+    if (!e.target.closest('.list-item .status')) { return; }
+  } else {
+    if (!e.target.closest('.list-item .status, .list-item .label')) { return; }
+  }
+  const listItem = e.target.closest('.list-item');
   const checked = listItem.classList.contains('checked');
   const labelEl = listItem.querySelector('.label');
   const label = labelEl.textContent.trim();
@@ -86,7 +119,7 @@ const listClickEventListener = e => {
     postChanges([['s', label, 'c']]);
   }
   toggleDeleteButton();
-}
+};
 
 const showAddItemPanel = () => {
   qs('.btn.add').map(el => el.classList.add('hidden'));
@@ -94,7 +127,7 @@ const showAddItemPanel = () => {
     el.classList.remove('hidden');
     qs('input').map(el => el.select());
   });
-}
+};
 
 const hideAddItemPanel = () => {
   qid('add-item').map(el => { el.classList.add('hidden') });
@@ -103,7 +136,7 @@ const hideAddItemPanel = () => {
 
 const maxOrder = () =>
       Math.max(...qsa('.list .list-item .order')
-               .map(el => parseFloat(el.textContent))) ?? 0;
+               .map(getOrder)) ?? 0;
 
 const addItem = inputEl => {
   const label = inputEl.value.trim();
@@ -115,9 +148,18 @@ const addItem = inputEl => {
     qs('#list').map(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
-    postChanges([['a', label]]);
+    postChanges([['a', label]])
+      .then(changes => changes.map(c => {
+        if (c[0] === 'a') {
+          qsa('.list .list-item').map(el => {
+            if (el.querySelector('.label').textContent === c[1]) { // added label
+              eqs('.order')(el).then(setOrder(c[2])); // new saved order
+            }
+          });
+        }
+      }));
   });
-}
+};
 
 const deleteCheckedItems = () => {
   const labels = qsa('.list-item.checked')
@@ -132,40 +174,6 @@ const deleteCheckedItems = () => {
   }
 };
 
-const apiDelayMs = 0;
-
-const fetchApi = (path, fetchArgs) =>
-  u.delay(apiDelayMs)
-  .then(_ => fetch('/api/lists/'+listId+(path ?? ''), fetchArgs));
-
-const createList = () => fetchApi('', {method: 'POST', headers: {pow}});
-
-const fetchList = () =>
-      pow
-      ? fetchApi('', {headers: {pow}})
-      .then(r => {
-        if (r.status === 200) { return r.json(); }
-        if (r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
-          pow = null;
-          return fetchList();
-        }
-        if (r.status === 404) {
-          if (JSON.parse(localStorage.getItem('list-ids')).includes(listId)) {
-            return createList().then(u.rejectBadResponse).then(_ => fetchList());
-          } else {
-            qid('not-found').map(el => { el.classList.remove('hidden'); });
-            return null;
-          }
-        }
-        return null;
-      })
-      : fetchApi('/challenge').then(r => r.json())
-      .then(ch.solve)
-      .then(solution => { pow = solution; })
-      .then(_ => fetchList());
-
-const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});
-
 const saveListId = () => u.lsGetOr([])('list-ids').then(ids => {
   if (!ids.includes(listId)) {
     u.lsPut('list-ids')([...ids, listId]);
@@ -177,16 +185,68 @@ const setPageTitle = n => {
   document.getElementById('list-title').textContent = n;
 };
 
+const addAddItemListeners = () => {
+  eqs('.btn.add')().then(el => {
+    el.addEventListener('click', e => showAddItemPanel());
+  });
+  eqs('#add-item input')().then(el => {
+    // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
+    el.addEventListener('keydown', e => {
+      if (e.keyCode === 13) { // Enter
+        addItem(e.target);
+      } else if (e.keyCode === 27) { // Escape
+        hideAddItemPanel();
+      }
+    });
+  });
+};
+
+const addRenameListeners = () => {
+  eqs('#title-bar')().then(tb => {
+    eqs('h1')(tb).then(el => el.addEventListener('click', e => {
+      eqs('.btn.rename')(tb).then(btn => {
+        btn.classList.remove('hidden');
+        setTimeout(() => { btn.classList.add('hidden'); }, 3_000);
+      });
+    }));
+    eqs('.btn.rename')(tb).then(btn => btn.addEventListener('click', e => {
+      btn.classList.add('hidden');
+      eqs('.rename-ctr input')(tb).then(input => eqs('h1')(tb).then(h1 => {
+        input.value = h1.textContent;
+        input.select();
+        h1.classList.add('hidden');
+      }));
+      eqs('.rename-ctr')(tb).then(ctr => {
+        ctr.classList.remove('hidden');
+      });
+    }));
+    eqs('.rename-ctr button.cancel')(tb).then(b => b.addEventListener('click', e => {
+      eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
+      eqs('h1')(tb).then(h1 => h1.classList.remove('hidden'));
+    }));
+    eqs('.rename-ctr button.save')(tb).then(b => b.addEventListener('click', e => {
+      eqs('.rename-ctr input')(tb).then(input => {
+        fetchApi('/config', {
+          headers: {pow},
+          method: 'POST',
+          body: JSON.stringify({name: input.value.trim()})
+        });
+        eqs('h1')(tb).then(h1 => {
+          h1.textContent = input.value.trim();
+          h1.classList.remove('hidden');
+          eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
+        });
+      });
+    }));
+  });
+};
+
 const addReorderHandlers = () => {
   const fetchMove = (direction, el) => {
     const label = el.closest('.list-item').querySelector('.label');
-    fetchApi('/changes', {
-      headers: {pow},
-      method: 'POST',
-      body: JSON.stringify([[direction, label.textContent]])
-    }).then(u.rejectBadResponse).then(log).then(r => r.json())
+    postChanges([[direction, label.textContent]])
       .then(changes => changes.map(([_, label, order]) => {
-        el.closest('.list-item').querySelector('.order').textContent = order;
+        eqs('.order')(el.closest('.list-item')).then(setOrder(order));
       }));
   };
 
@@ -231,72 +291,20 @@ const main = () => {
     cannotHover: u.cannotHover()
   });
 
-  fetchList().then(ignoreIfNull).then(renderList).then(saveListId)
-    .then(id => fetchApi('/config', {headers: {pow}})).then(u.rejectBadResponse)
-    .then(r => r.json())
-    .then(config => config.name).then(name => {
-      if (name) {
-        setPageTitle(name);
-      }
-    });
+  s.startStatusTics();
 
-  [document.querySelector('.list')].map(el => {
-    el.addEventListener('click', listClickEventListener);
-  });
-  qs('.btn.add').map(el => {
-    el.addEventListener('click', e => { showAddItemPanel() });
-  });
-  qs('#add-item input').map(el => {
-    // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
-    el.addEventListener('keydown', e => {
-      if (e.keyCode === 13) { // Enter
-        addItem(e.target);
-      } else if (e.keyCode === 27) { // Escape
-        hideAddItemPanel();
-      }
-    });
-  });
-  qs('.btn.delete').map(el => {
-    el.addEventListener('click', e => { deleteCheckedItems(); });
-  });
+  fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
+    .then(id => fetchConfig())
+    .then(config => config.name).then(u.ignoreIfNull)
+    .then(name => setPageTitle(name));
 
-  eqs('#title-bar')().then(tb => {
-    eqs('h1')(tb).then(el => el.addEventListener('click', e => {
-      eqs('.btn.rename')(tb).then(btn => {
-        btn.classList.remove('hidden');
-        setTimeout(() => { btn.classList.add('hidden'); }, 3_000);
-      });
-    }));
-    eqs('.btn.rename')(tb).then(btn => btn.addEventListener('click', e => {
-      btn.classList.add('hidden');
-      eqs('.rename-ctr input')(tb).then(input => eqs('h1')(tb).then(h1 => {
-        input.value = h1.textContent;
-        input.select();
-        h1.classList.add('hidden');
-      }));
-      eqs('.rename-ctr')(tb).then(ctr => {
-        ctr.classList.remove('hidden');
-      });
-    }));
-    eqs('.rename-ctr button.cancel')(tb).then(b => b.addEventListener('click', e => {
-      eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
-      eqs('h1')(tb).then(h1 => h1.classList.remove('hidden'));
-    }));
-    eqs('.rename-ctr button.save')(tb).then(b => b.addEventListener('click', e => {
-      eqs('.rename-ctr input')(tb).then(input => {
-        fetchApi('/config', {
-          headers: {pow},
-          method: 'POST',
-          body: JSON.stringify({name: input.value.trim()})
-        });
-        eqs('h1')(tb).then(h1 => {
-          h1.textContent = input.value.trim();
-          h1.classList.remove('hidden');
-          eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
-        });
-      });
-    }));
-  });
+  addAddItemListeners();
+
+  eqs('.list')().then(el => el.addEventListener('click', listClickEventListener));
+  eqs('.btn.delete')().then(el => el.addEventListener('click', e =>
+    deleteCheckedItems()));
+
+  addRenameListeners();
 
   addReorderHandlers();
 
