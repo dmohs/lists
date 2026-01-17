@@ -2,7 +2,7 @@ import * as eh from './error-handling.mjs';
 import * as ch from './challenge.mjs';
 import {log} from './log.mjs';
 import * as l from './log.mjs';
-import {isString, eqs, qid, qs, qsa} from './utils.mjs';
+import {isString, eqs, eqsa, qid, qs, qsa} from './utils.mjs';
 import * as u from './utils.mjs';
 
 const gap = 1_000_000_000;
@@ -177,6 +177,48 @@ const setPageTitle = n => {
   document.getElementById('list-title').textContent = n;
 };
 
+const addReorderHandlers = () => {
+  const fetchMove = (direction, el) => {
+    const label = el.closest('.list-item').querySelector('.label');
+    fetchApi('/changes', {
+      headers: {pow},
+      method: 'POST',
+      body: JSON.stringify([[direction, label.textContent]])
+    }).then(u.rejectBadResponse).then(log).then(r => r.json())
+      .then(changes => changes.map(([_, label, order]) => {
+        el.closest('.list-item').querySelector('.order').textContent = order;
+      }));
+  };
+
+  eqs('#list')().then(l => l.addEventListener('click', e => {
+    if (e.target.matches('button.move-up')) {
+      fetchMove('u', e.target);
+      const thisItem = e.target.closest('.list-item');
+      const aboveItem = thisItem.previousElementSibling;
+      const list = e.target.closest('.list');
+      list.insertBefore(thisItem, aboveItem);
+    }
+    if (e.target.matches('button.move-down')) {
+      fetchMove('d', e.target);
+      const thisItem = e.target.closest('.list-item');
+      const twoBelowItem = thisItem.nextElementSibling.nextElementSibling;
+      const list = e.target.closest('.list');
+      list.insertBefore(thisItem, twoBelowItem);
+    }
+  }));
+
+  eqs('#button-bar .reorder.start')().then(btn => btn.addEventListener('click', e => {
+    eqs('#list')().then(el => el.classList.add('reordering'));
+    btn.classList.add('hidden');
+    eqs('#button-bar .reorder.done')().then(btn => btn.classList.remove('hidden'));
+  }));
+  eqs('#button-bar .reorder.done')().then(btn => btn.addEventListener('click', e => {
+    eqs('#list')().then(el => el.classList.remove('reordering'));
+    btn.classList.add('hidden');
+    eqs('#button-bar .reorder.start')().then(btn => btn.classList.remove('hidden'));
+  }));
+};
+
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
@@ -255,6 +297,8 @@ const main = () => {
       });
     }));
   });
+
+  addReorderHandlers();
 
   // l.showLog();
   // eh.testErrorHandling();

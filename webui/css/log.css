@@ -26,13 +26,6 @@
   transform: translateY(-50%);
 }
 
-#show-logs-button-container {
-  font-size: xx-small;
-  margin: var(--margin);
-  margin-top: 0.5rem;
-  text-align: right;
-}
-
 .log-root .messages {
   padding: 0.2rem;
   padding-top: 0.5rem;

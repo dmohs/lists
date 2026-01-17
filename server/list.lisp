@@ -139,9 +139,6 @@
             (let ((alist (json:decode-json-from-string
                           (decode-utf8
                            (http-read len (req-stream req))))))
-              (format t "alist: ~s~%" alist)
-              (dolist (x alist)
-                (format t "x: ~s ~s~%" (car x) (cdr x)))
               (storage:write-config-values list-id alist)
               (finish-http-stream req :body alist :encode :json))))
     (json:json-syntax-error (e)

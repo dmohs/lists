@@ -21,8 +21,12 @@
       <div id="list" class="list">
         <template id="list-item-template">
           <div class="list-item">
+            <span class="reorder-buttons">
+              <button class="move-up">⬆</button> <button class="move-down">⬇</button>
+            </span>
             <span class="status"><span class="check">×</span></span><!--
-         --><span class="label">Label</span><span class="order"></span>
+         --><span class="label">Label</span>
+            <span class="order hidden"></span>
           </div>
         </template>
       </div>
@@ -38,7 +42,14 @@
         </button>
       </div>
     </div>
-    <div id="show-logs-button-container"><button id="show-logs">Open Log</button></div>
+    <div id="button-bar">
+      <span class="left"></span>
+      <span class="right">
+        <button class="reorder start">Reorder...</button>
+        <button class="reorder done hidden">Done</button>
+        <button class="logs show">Open Log</button>
+      </span>
+    </div>
     <div class="log-root hidden">
       <h2>log</h2>
       <button id="hide-logs">close</button>

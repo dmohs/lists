@@ -75,3 +75,17 @@ input, button, textarea, select {
   width: 0.5rem;
   border-radius: 5px;
 }
+
+#button-bar {
+  font-size: xx-small;
+  margin: var(--margin);
+  margin-top: 0.5rem;
+  display: flex;
+}
+
+#button-bar span.left {
+  flex: 1 1 auto;
+}
+#button-bar span.right {
+  flex: 0 1 auto;
+}

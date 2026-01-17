@@ -11,7 +11,7 @@ export const rejectBadResponse = r => new Promise((res, rej) => {
 
 export const qs = s => {
   const el = document.querySelector(s);
-  if (el === null) { throw new Error('No element found for selector \''+s+'\'') }
+  if (el === null) { throw new Error('No element found for selector \''+s+'\''); }
   return [el];
 };
 
@@ -20,6 +20,12 @@ export const eqs = s => parent_ => new Promise((res, rej) => {
   const el = parent.querySelector(s);
   if (el) { res(el); }
   else { rej(new Error(`No element found for selector '${s}'`)); }
+});
+
+export const eqsa = s => parent_ => new Promise((res, rej) => {
+  const parent = parent_ ?? document;
+  const els = parent.querySelectorAll(s);
+  res([...els]);
 });
 
 export const qsOrThrow = qs;

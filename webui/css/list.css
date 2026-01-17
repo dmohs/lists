@@ -83,6 +83,16 @@
   font-size: 50%;
 }
 
+.list .reorder-buttons {
+  display: none;
+}
+.list.reordering .reorder-buttons {
+  display: initial;
+}
+.list .reorder-buttons button {
+  line-height: 1rem;
+}
+
 .add-root {
   margin-top: 0.5rem;
 }
