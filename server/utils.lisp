@@ -12,7 +12,7 @@
            parse-groups
            decode-url normalize-path
            read-line-octets
-           partition-by partition-n))
+           partition-by))
 (in-package :lists.utils)
 
 (defmacro defun* (name args &body body)
@@ -238,7 +238,8 @@
         (push (nreverse current-group) result)
         (return (nreverse result)))))
 
-(defun partition-n (list n) ; Chat GPT
-  (loop while list
-        collect (subseq list 0 (min n (length list)))
-        do (setf list (nthcdr n list))))
+(defun partition-n (seq n) ; Chat GPT
+  (let ((len (length seq)))
+    (loop for i from 0 below len by n
+          collect (subseq seq i (min (+ i n) len)))))
+(export 'partition-n)

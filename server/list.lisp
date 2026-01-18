@@ -7,17 +7,19 @@
                         (:storage :lists.storage)))))
 (in-package :lists.list)
 
+(defun random-digit-string (n) ; Chat GPT
+  (let* ((digits "0123456789")
+         (prng (ironclad:make-prng :os)))
+    (let ((ironclad:*prng* prng))
+      (coerce
+       (map 'list
+            (lambda (b)
+              (char digits (mod b 10)))
+            (ironclad:random-data n))
+       'string))))
+
 (defun random-list-id ()
-  (let* ((list-id
-          (string-join
-           (mapcar
-            (lambda (xs) (coerce xs 'string))
-            (partition-n
-             (let ((alphabet "0123456789"))
-               (loop repeat 19
-                     collect (char alphabet (random (length alphabet)))))
-             4))
-           "-"))
+  (let* ((list-id (string-join (partition-n (random-digit-string 19) 4) "-"))
          (check-digit (verhoeff:check-digit list-id)))
     (format nil "~a~a" list-id check-digit)))
 (export 'random-list-id)
