@@ -1,5 +1,6 @@
 import * as eh from '../common/error-handling.mjs';
 import * as ch from '../common/challenge.mjs';
+import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
@@ -7,15 +8,15 @@ import {isString, eqs, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const loadLists = () => {
-  qs('#lists-container ul').map(c => {
+  qs('#lists-container ul').map(ctr => {
     u.lsGetOr({})('list-configs').then(configsById => {
-      u.lsGetOr([])('list-ids').then(ids => ids.map(id => {
+      c.lsGetListIds().then(ids => ids.map(id => {
         const el = document.getElementById('list-link-template').content.cloneNode(true);
         el.querySelector('li').id ='item-list-'+id;
         const a = el.querySelector('a');
         a.href = '/lists/'+id;
         a.textContent = configsById[id]?.name ?? id;
-        c.appendChild(el);
+        ctr.appendChild(el);
       }));
     });
   });
@@ -33,15 +34,17 @@ const fetchListConfig = listId =>
       .then(s.logResponse)
       .then(r => r.json());
 
+/* See comment at call site.
 const fetchConfigs = () =>
-      u.lsGetOr([])('list-ids')
+      c.lsGetListIds()
       .then(ids => Promise.allSettled(ids.map(id => fetchListConfig(id)))
             .then(results => results.map(r => r.value))
             .then(configs =>
               ids.reduce((acc, id, i) => ({...acc, [id]: configs[i]}), {})));
+*/
 
 const setListNames = configsById =>
-      u.lsGetOr([])('list-ids')
+      c.lsGetListIds()
       .then(ids => ids.map(id => {
         const n = configsById[id]?.name;
         if (n) {
@@ -62,17 +65,21 @@ const main = () => {
   });
   s.startStatusTics();
   loadLists();
-  fetchConfigs().then(u.lsPut('list-names')).then(setListNames);
+
+  // Taking this out for now. Names should just come from local storage.
+  // Visiting the list will set local storage.
+  // fetchConfigs().then(u.lsPut('list-configs')).then(setListNames);
+
   document.documentElement.style.visibility = 'visible';
 
   qid('create').map(el => { el.addEventListener('click', e => {
     fetch('/api/random-list-id').then(u.rejectBadResponse)
     .then(r => r.text()).then(t => t.trim())
     .then(listId => {
-      u.lsGetOr([])('list-ids')
+      c.lsGetListIds()
         .then(ids => ids.includes(listId) ? Promise.reject(listId) : ids)
         .then(ids => [...ids, listId])
-        .then(u.lsPut('list-ids'))
+        .then(c.lsPutListIds())
         .catch();
       return listId;
     })

@@ -294,8 +294,8 @@ const main = () => {
   s.startStatusTics();
 
   fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
-    .then(id => fetchConfig())
-    .then(config => config.name).then(u.ignoreIfNull)
+    .then(_ => fetchConfig())
+    .then(config => config?.name).then(u.ignoreIfNull)
     .then(name => setPageTitle(name));
 
   addAddItemListeners();
