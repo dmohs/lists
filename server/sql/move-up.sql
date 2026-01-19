@@ -14,7 +14,7 @@ prevsib as (
 ppsib as (
   select ord
   from list
-  where ord < (select ord from sibling)
+  where ord < (select ord from prevsib)
   order by ord desc
   limit 1
 )

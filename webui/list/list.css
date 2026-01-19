@@ -71,6 +71,8 @@
 .list .order {
   margin-left: 0.5rem;
   font-size: 60%;
+}
+.list.hidden-order .order {
   display: none;
 }
 

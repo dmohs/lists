@@ -18,7 +18,7 @@
   <body>
     <div id="not-found" class="hidden"><h2>Not found.</h2></div>
     <div class="list-body hidden">
-      <div id="list" class="list">
+      <div id="list" class="list hidden-order">
         <template id="list-item-template">
           <div class="list-item">
             <span class="reorder-buttons">
@@ -51,10 +51,18 @@
         </button>
       </span>
       <span class="right">
+        <button class="advanced show">Advanced...</button>
         <button class="reorder start">Reorder...</button>
         <button class="reorder done hidden">Done</button>
         <button class="logs show">Open Log</button>
       </span>
+    </div>
+    <div class="advanced panel hidden">
+      <h2>advanced</h2>
+      <button class="close">close</button>
+      <div class="contents">
+        <label><input class="show-order" type="checkbox"> Show order</label>
+      </div>
     </div>
     <div class="log-root panel hidden">
       <h2>log</h2>

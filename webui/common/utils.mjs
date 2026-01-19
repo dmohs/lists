@@ -50,6 +50,11 @@ export const closest = s => el => new Promise((res, rej) => {
   else { rej(new Error(`No closest element for selector '${s}'`)); }
 });
 
+export const setClassEnabled = (className, enabled) => el => {
+  if (enabled) { el.classList.add(className); }
+  else { el.classList.remove(className); }
+};
+
 export const qsOrThrow = qs;
 
 export const qsOrIgnore = s => {

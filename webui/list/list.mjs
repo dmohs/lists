@@ -4,7 +4,7 @@ import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
-import {isString, eqs, eqsa, qid, qs, qsa} from '../common/utils.mjs';
+import {isString, eqs, eqsa, closest, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
@@ -298,6 +298,41 @@ const addReorderHandlers = () => {
   }));
 };
 
+const configureAdvancedPanel = () => {
+  eqs('button.advanced.show')().then(btn => btn.addEventListener('click', e => {
+    eqs('.panel.advanced')().then(pnl => {
+      pnl.classList.remove('hidden');
+      const st = document.documentElement.scrollTop;
+      pnl.scrollIntoView({block: 'nearest'});
+      requestAnimationFrame(() => { // runs after scroll
+        if (document.documentElement.scrollTop > st) {
+          document.documentElement.scrollTop += 4;
+        }
+      });
+    });
+    btn.disabled = true;
+  }));
+  eqs('.panel.advanced button.close')().then(btn => btn.addEventListener('click', e => {
+    eqs('button.advanced.show')().then(btn => btn.disabled = false);
+    closest('.panel.advanced')(btn).then(pnl => pnl.classList.add('hidden'));
+  }));
+
+  const setOrderVisible = visible => eqs('.list')()
+        .then(u.setClassEnabled('hidden-order', !visible));
+  
+  eqs('.panel.advanced input.show-order')().then(el => {
+    u.lsGetOr(false)('show-order').then(show => {
+      el.checked = show;
+      setOrderVisible(show);
+    });
+    el.addEventListener('click', e => {
+      u.lsPut('show-order')(e.target.checked);
+      setOrderVisible(e.target.checked);
+    });
+  });
+};
+
+
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
@@ -330,8 +365,8 @@ const main = () => {
     deleteCheckedItems()));
 
   addRenameListeners();
-
   addReorderHandlers();
+  configureAdvancedPanel();
 
   // l.showLog();
   // eh.testErrorHandling();
