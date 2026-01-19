@@ -1,5 +1,0 @@
-((U 0.01 "Yogurt drinks")
- (U 0.02 "Paper towels")
- (U 0.03 "Cat pads")
- (U 0.04 "Coffee")
- (U 0.049999997 "Sour cream"))

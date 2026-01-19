@@ -2,10 +2,10 @@
   (unless (find-package :lists.storage)
     (defpackage :lists.storage
       (:use :cl :lists.utils)
-      (:local-nicknames (:options :lists.options))
-      (:export db-path with-open-list-db db-exists create-db
-               add set-status move-up move-down del read-list))))
+      (:local-nicknames (:options :lists.options)))))
 (in-package :lists.storage)
+
+(defparameter *ordering-gap* 1000000000)
 
 (defun db-path (list-id)
   (format nil "~a/~a/~a/~a/~a.sqlite"
@@ -14,130 +14,80 @@
           (subseq list-id 2 4)
           (subseq list-id 5 7)
           list-id))
+(export 'db-path)
 
 (defmacro with-open-list-db ((db list-id) &body body)
   `(sqlite:with-open-database (,db (db-path ,list-id))
      ,@body))
+(export 'with-open-list-db)
+
+(defmacro defsqlfun (name lambda-list &body body) ; Chat GPT
+  (let* ((sql-var (car lambda-list))
+         (args (cdr lambda-list)))
+    `(let ((,sql-var (read-file ,(format nil "sql/~(~a~).sql" name))))
+       (defun ,name ,args
+         ,@body))))
 
 (defun db-exists (list-id)
   (probe-file (db-path list-id)))
+(export 'db-exists)
 
 (defun create-db (list-id)
   (let ((dbp (db-path list-id)))
     (ensure-directories-exist dbp)
-    (if (probe-file dbp)
-        nil
-        (progn
-          (uiop:run-program (append options:*sqlite3-cmd* (list dbp ".read schema.sql")))
-          t))))
+    (when (probe-file dbp)
+      (uiop:run-program
+       (append options:*sqlite3-cmd* (list dbp ".read sql/schema.sql")))
+      t)))
+(export 'create-db)
 
-(defun add (db label &key (gap 1000000000))
-  (let ((new-order (sqlite:execute-single
-                    db
-                    "
-insert into list (label,status,ord)
-values (?,'u',coalesce((select max(ord) from list), 0) + ?)
-returning ord
-"
-                    label gap)))
+(defsqlfun add (sql db label)
+  (let ((new-order (sqlite:execute-single db sql label *ordering-gap*)))
     (list 'a label new-order)))
+(export 'add)
 
-(defun set-status (db label status)
-  (list
-   's
-   label
-   (sqlite:execute-single
-    db
-    "update list set status=? where label=? returning status"
-    status label)))
+(defsqlfun set-status (sql db label status)
+  (list 's label (sqlite:execute-single db sql status label)))
+(export 'set-status)
 
-(defun move-up (db label &key (gap 1000000000))
-  (let ((new-order (sqlite:execute-single
-                    db
-                    "
-update list
-set ord=coalesce(
-  (
-    select (a.ord + b.ord) / 2
-      from list a
-      join list b on b.ord < a.ord
-      where a.ord < (select ord from list where label=?)
-      order by a.ord desc
-      limit 1
-  ),
-  (
-    select ord - ?
-    from list
-    where ord < (select ord from list where label=?)
-    order by ord desc
-    limit 1
-  )
-)
-where label=?
-returning ord
-"
-                    label gap label label)))
+(defsqlfun move-up (sql db label)
+  (let ((new-order (sqlite:execute-single db sql label *ordering-gap* label)))
     (list 'u label new-order)))
+(export 'move-up)
   
-(defun move-down (db label &key (gap 1000000000))
-  (let ((new-order (sqlite:execute-single
-                    db
-                    "
-update list
-set ord=coalesce(
-  (
-    select (a.ord + b.ord) / 2
-    from list a
-    join list b on b.ord > a.ord
-    where a.ord > (select ord from list where label=?)
-    order by a.ord asc
-    limit 1
-  ),
-  (
-    select ord + ?
-    from list
-    where ord > (select ord from list where label=?)
-    order by ord asc
-    limit 1
-  )
-)
-where label=?
-returning ord
-"
-                    label gap label label)))
+(defsqlfun move-down (sql db label)
+  (let ((new-order (sqlite:execute-single db sql label *ordering-gap* label)))
     (list 'd label new-order)))
+(export 'move-down)
 
-(defun del (db label)
-  (let ((deleted? (sqlite:execute-single
-                   db "delete from list where label=? returning 1" label)))
+(defsqlfun del (sql db label)
+  (let ((deleted? (sqlite:execute-single db sql label)))
     (list 'x label deleted?)))
+(export 'del)
 
-(defun read-list (list-id)
+(defsqlfun read-list (sql list-id)
   (if (db-exists list-id)
       (with-open-list-db (db list-id)
-        (values
-         (sqlite:execute-to-list
-          db "select status,ord,label from list order by ord")
-         t))
+        (values (sqlite:execute-to-list db sql) t))
       (values nil nil)))
+(export 'read-list)
 
-(defun read-config (list-id)
+(defsqlfun read-config (sql list-id)
   (if (db-exists list-id)
       (with-open-list-db (db list-id)
         (values
          (mapcar (lambda (x) (apply #'cons x))
-                 (sqlite:execute-to-list db "select k,v from config"))
+                 (sqlite:execute-to-list db sql))
          t))
       (values nil nil)))
 (export 'read-config)
 
-(defun write-config-values (list-id alist)
+(defsqlfun write-config-values (sql list-id alist)
   (when (db-exists list-id)
     (with-open-list-db (db list-id)
       (dolist (kv alist)
-        (sqlite:execute-single db "
-insert into config (k,v) values (?,?)
-on conflict(k) do update set v=excluded.v
-"
-                               (string-downcase (symbol-name (car kv))) (cdr kv))))))
+        (sqlite:execute-single
+         db
+         sql
+         (string-downcase (symbol-name (car kv))) (cdr kv))))))
 (export 'write-config-values)

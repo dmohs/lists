@@ -56,3 +56,6 @@
         (princ condition *debug-io*)
         (sb-debug:print-backtrace)
         (invoke-restart 'continue)))
+
+(defun cl-user::nick (pkg-name nickname)
+  (add-package-local-nickname nickname pkg-name :cl-user))

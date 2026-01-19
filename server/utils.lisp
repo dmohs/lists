@@ -1,18 +1,20 @@
-(defpackage :lists.utils
-  (:use :cl)
-  ;; (:local-nicknames (:ls :lists-server))
-  (:export strf
-           rfc3339dt
-           string->keyword when-let if-let -> ->!
-           string-split string-join string-ends-with-p
-           string-contains-at-p string-concat
-           read-string
-           read-file write-str write-ch finish-stream
-           sha256-hex
-           parse-groups
-           decode-url normalize-path
-           read-line-octets
-           partition-by))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.utils)
+    (defpackage :lists.utils
+      (:use :cl)
+      ;; (:local-nicknames (:ls :lists-server))
+      (:export strf
+               rfc3339dt
+               string->keyword when-let if-let -> ->!
+               string-split string-join string-ends-with-p
+               string-contains-at-p string-concat
+               read-string
+               read-file write-str write-ch finish-stream
+               sha256-hex
+               parse-groups
+               decode-url normalize-path
+               read-line-octets
+               partition-by))))
 (in-package :lists.utils)
 
 (defmacro defun* (name args &body body)
