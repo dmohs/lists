@@ -144,7 +144,7 @@ const addItem = inputEl => {
     hideAddItemPanel();
     return;
   }
-  u.withFixedScroll('#add-item'), () => {
+  u.withFixedScroll('#add-item', () => {
     qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
@@ -158,7 +158,7 @@ const addItem = inputEl => {
           });
         }
       }));
-  };
+  });
 };
 
 const deleteCheckedItems = () => {
