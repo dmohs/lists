@@ -13,8 +13,7 @@
                sha256-hex
                parse-groups
                decode-url normalize-path
-               read-line-octets
-               partition-by))))
+               read-line-octets))))
 (in-package :lists.utils)
 
 (defmacro defun* (name args &body body)
@@ -239,9 +238,21 @@
       finally
         (push (nreverse current-group) result)
         (return (nreverse result)))))
+(export 'partition-by)
 
 (defun partition-n (seq n) ; Chat GPT
   (let ((len (length seq)))
     (loop for i from 0 below len by n
           collect (subseq seq i (min (+ i n) len)))))
 (export 'partition-n)
+
+(defun random-string-from-alphabet (len alphabet)
+  (let ((alen (length alphabet))
+        (ironclad:*prng* (ironclad:make-prng :os)))
+    (coerce
+     (map 'list
+          (lambda (b)
+            (char alphabet (mod b alen)))
+          (ironclad:random-data len))
+     'string)))
+(export 'random-string-from-alphabet)

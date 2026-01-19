@@ -4,16 +4,19 @@
       (:use :cl :lists.http :lists.req :lists.utils))))
 (in-package :lists.challenge)
 
-(defparameter *secret* "notasecret")
+(defparameter *secret* (string-trim '(#\Space #\Tab #\Newline)
+                                    (read-file ".challenge-secret.txt")))
 (defparameter *difficulty* 1)
 
 (defun hour-str (&optional (offset-seconds 0))
   (subseq (rfc3339dt offset-seconds) 0 13))
 
 (defun create-challenge (list-id &optional (hour-offset 0))
-  (subseq (sha256-hex (string-concat *secret* list-id
-                                     (hour-str (* hour-offset 3600))))
-	  0 16))
+  (subseq
+   (sha256-hex
+    (string-concat
+     *secret* list-id (hour-str (* hour-offset 3600))))
+   0 16))
 
 (defun string-matches-difficulty-p (s)
   ;; (format t "smdp: ~a~%" s)
