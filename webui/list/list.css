@@ -71,7 +71,7 @@
 .list .order {
   margin-left: 0.5rem;
   font-size: 60%;
-  /*display: none;*/
+  display: none;
 }
 
 .list.reordering .list-item {

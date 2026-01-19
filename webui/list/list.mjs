@@ -202,14 +202,33 @@ const addAddItemListeners = () => {
   });
 };
 
+const postName = name => 
+      fetchApi('/config', {
+        headers: {pow},
+        method: 'POST',
+        body: JSON.stringify({name})
+      }).then(c.lsGetConfig(listId))
+      .then(config => ({...config, name}))
+      .then(c.lsPutConfig(listId));
+
 const addRenameListeners = () => {
   eqs('#title-bar')().then(tb => {
+    const postNameAndExitRename = name => {
+      postName(name);
+      eqs('h1')(tb).then(h1 => {
+        h1.textContent = name;
+        h1.classList.remove('hidden');
+        eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
+      });
+    };
+
     eqs('h1')(tb).then(el => el.addEventListener('click', e => {
       eqs('.btn.rename')(tb).then(btn => {
         btn.classList.remove('hidden');
         setTimeout(() => { btn.classList.add('hidden'); }, 3_000);
       });
     }));
+
     eqs('.btn.rename')(tb).then(btn => btn.addEventListener('click', e => {
       btn.classList.add('hidden');
       eqs('.rename-ctr input')(tb).then(input => eqs('h1')(tb).then(h1 => {
@@ -221,23 +240,22 @@ const addRenameListeners = () => {
         ctr.classList.remove('hidden');
       });
     }));
+
     eqs('.rename-ctr button.cancel')(tb).then(b => b.addEventListener('click', e => {
       eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
       eqs('h1')(tb).then(h1 => h1.classList.remove('hidden'));
     }));
+
     eqs('.rename-ctr button.save')(tb).then(b => b.addEventListener('click', e => {
       eqs('.rename-ctr input')(tb).then(input => {
-        fetchApi('/config', {
-          headers: {pow},
-          method: 'POST',
-          body: JSON.stringify({name: input.value.trim()})
-        });
-        eqs('h1')(tb).then(h1 => {
-          h1.textContent = input.value.trim();
-          h1.classList.remove('hidden');
-          eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
-        });
+        postNameAndExitRename(input.value.trim());
       });
+    }));
+
+    eqs('.rename-ctr input')(tb).then(input => input.addEventListener('keydown', e => {
+      if (e.keyCode === 13) {
+        postNameAndExitRename(input.value.trim());
+      }
     }));
   });
 };
@@ -283,6 +301,8 @@ const addReorderHandlers = () => {
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
+  c.lsGetConfig(listId).then(config => config?.name).then(u.ignoreIfNull)
+    .then(name => setPageTitle(name));
 
   l.addListeners(() => {
     s.clearFailure();
