@@ -7,16 +7,6 @@
   padding: var(--margin);
 }
 
-#title-bar {
-  position: fixed;
-  top: 0.1rem;
-  width: 100%;
-  background: var(--bgcolor);
-  font-size: x-small;
-  border-bottom: 1px solid #555;
-  padding: 0 var(--margin);
-}
-
 #rename-button {
   margin-left: 0.5rem;
   font-size: xx-small;
@@ -81,7 +71,7 @@
 .list .order {
   margin-left: 0.5rem;
   font-size: 60%;
-  display: none;
+  /*display: none;*/
 }
 
 .list.reordering .list-item {
@@ -111,11 +101,7 @@
   padding: 0.1rem;
 }
 
-.delete-root {
-  margin-top: 2rem;
-}
-
-.btn.delete svg {
+button.delete svg {
   height: 1.5rem;
   vertical-align: text-bottom;
 }

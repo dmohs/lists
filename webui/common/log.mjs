@@ -20,26 +20,29 @@ export const log = (msg) => {
   return msg;
 };
 
-export const showLog = () => {
-  qs('.log-root').map(el => { el.classList.remove('hidden'); });
-  eqs('#button-bar button.logs.show')().then(el => { el.classList.add('hidden'); });
-  qid('hide-logs').map(el => { el.classList.remove('hidden'); });
-  // qid('log').map(el => { el.scrollTop = el.scrollHeight; });
+const scrollToBottom = () => {
   const d = document.documentElement;
   d.scrollTop = d.scrollHeight;
 };
 
+export const showLog = () => {
+  eqs('button.logs.show')().then(el => { el.disabled = true; });
+  eqs('.log-root')().then(el => {
+    el.classList.remove('hidden');
+    scrollToBottom();
+  });
+};
+
 export const hideLog = () => {
-  qs('.log-root').map(el => { el.classList.add('hidden'); });
-  qid('hide-logs').map(el => { el.classList.add('hidden'); });
-  eqs('#button-bar button.logs.show')().then(el => { el.classList.remove('hidden'); });
+  eqs('.log-root')().then(el => el.classList.add('hidden'));
+  eqs('button.logs.show')().then(el => { el.disabled = false; });
 };
 
 export const addListeners = (onClear) => {
-  eqs('#button-bar button.logs.show')().then(el => {
+  eqs('button.logs.show')().then(el => {
     el.addEventListener('click', e => { showLog(); });
   });
-  qid('hide-logs').map(el => {
+  eqs('.log-root button.close')().then(el => {
     el.addEventListener('click', e => { hideLog(); });
   });
   eqs('.log-root button.clear')().then(b => b.addEventListener('click', e => {

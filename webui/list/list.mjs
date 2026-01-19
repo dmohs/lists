@@ -1,5 +1,6 @@
 import * as eh from '../common/error-handling.mjs';
 import * as ch from '../common/challenge.mjs';
+import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
@@ -8,7 +9,7 @@ import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
 let pow = null;
-const apiDelayMs = 0;
+const apiDelayMs = 0; // TODO: alert on this somehow
 
 const fetchApi = (path, fetchArgs) => u.delay(apiDelayMs)
       .then(() => {
@@ -60,20 +61,19 @@ const postChanges = changes => fetchApi('/changes', {
   method: 'POST', headers: {pow}, body: JSON.stringify(changes)
 }).then(r => r.json());
 
-const getOrder = orderEl => parseInt(orderEl.getAttribute('aria-value'));
+const getOrder = orderEl => parseInt(orderEl.dataset.value);
 const setOrder = order => orderEl => {
   orderEl.textContent = order.toLocaleString();
-  orderEl.setAttribute('aria-value', order);
+  orderEl.dataset.value = order;
 };
 
-const toggleDeleteButton = () => {
-  const btn = document.getElementById('delete-btn');
+const toggleDeleteButton = () => eqs('button.delete')().then(btn => {
   if (document.querySelectorAll('.list-item.checked').length > 0) {
     btn.disabled = false;
   } else {
     btn.disabled = true;
   }
-};
+});
 
 const renderListItem = item => {
   const [status, order, label] = item;
@@ -167,7 +167,7 @@ const deleteCheckedItems = () => {
   const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
   if (labels.length < 2 || confirm()) {
     postChanges(labels.map(l => ['x', l]));
-    u.withFixedScroll('#delete-btn', () => {
+    u.withFixedScroll('button.delete', () => {
       qsa('.list-item.checked').map(el => { el.remove(); });
     });
     toggleDeleteButton();
@@ -183,6 +183,7 @@ const saveListId = () => u.lsGetOr([])('list-ids').then(ids => {
 const setPageTitle = n => {
   document.title = 'List '+n;
   document.getElementById('list-title').textContent = n;
+  return n;
 };
 
 const addAddItemListeners = () => {
@@ -283,7 +284,10 @@ const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
 
-  l.addListeners();
+  l.addListeners(() => {
+    s.clearFailure();
+    log('Log cleared.');
+  });
   log({
     coarsePointer: u.isPointerCoarse(),
     finePointer: u.isPointerFine(),
@@ -294,14 +298,15 @@ const main = () => {
   s.startStatusTics();
 
   fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
-    .then(_ => fetchConfig())
+    .then(_ => fetchConfig()).then(u.ignoreIfNull)
+    .then(c.lsPutConfig(listId))
     .then(config => config?.name).then(u.ignoreIfNull)
     .then(name => setPageTitle(name));
 
   addAddItemListeners();
 
   eqs('.list')().then(el => el.addEventListener('click', listClickEventListener));
-  eqs('.btn.delete')().then(el => el.addEventListener('click', e =>
+  eqs('button.delete')().then(el => el.addEventListener('click', e =>
     deleteCheckedItems()));
 
   addRenameListeners();

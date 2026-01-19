@@ -36,23 +36,29 @@
           <input type="text" autocapitalize="on">
         </div>
       </div>
-      <div class="delete-root">
-        <button id="delete-btn" class="btn delete">X -><!-- 🗑 -->
-          <svg viewbox="0 0 50 50" xmlns="http://www.w3.org/2000/svg"><path d="M20 18h2v16h-2z"/><path d="M24 18h2v16h-2z"/><path d="M28 18h2v16h-2z"/><path d="M12 12h26v2H12z"/><path d="M30 12h-2v-1c0-.6-.4-1-1-1h-4c-.6 0-1 .4-1 1v1h-2v-1c0-1.7 1.3-3 3-3h4c1.7 0 3 1.3 3 3v1z"/><path d="M31 40H19c-1.6 0-3-1.3-3.2-2.9l-1.8-24 2-.2 1.8 24c0 .6.6 1.1 1.2 1.1h12c.6 0 1.1-.5 1.2-1.1l1.8-24 2 .2-1.8 24C34 38.7 32.6 40 31 40z"/></svg>
-        </button>
-      </div>
     </div>
     <div id="button-bar">
-      <span class="left"></span>
+      <span class="left">
+        <button class="delete">X =&gt;<!-- 🗑 -->
+          <svg viewbox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20 18h2v16h-2z"/>
+            <path d="M24 18h2v16h-2z"/>
+            <path d="M28 18h2v16h-2z"/>
+            <path d="M12 12h26v2H12z"/>
+            <path d="M30 12h-2v-1c0-.6-.4-1-1-1h-4c-.6 0-1 .4-1 1v1h-2v-1c0-1.7 1.3-3 3-3h4c1.7 0 3 1.3 3 3v1z"/>
+            <path d="M31 40H19c-1.6 0-3-1.3-3.2-2.9l-1.8-24 2-.2 1.8 24c0 .6.6 1.1 1.2 1.1h12c.6 0 1.1-.5 1.2-1.1l1.8-24 2 .2-1.8 24C34 38.7 32.6 40 31 40z"/>
+          </svg>
+        </button>
+      </span>
       <span class="right">
         <button class="reorder start">Reorder...</button>
         <button class="reorder done hidden">Done</button>
         <button class="logs show">Open Log</button>
       </span>
     </div>
-    <div class="log-root hidden">
+    <div class="log-root panel hidden">
       <h2>log</h2>
-      <button id="hide-logs">close</button>
+      <button class="close">close</button>
       <div id="log" class="messages"></div>
       <button class="clear">Clear Log</button>
     </div>

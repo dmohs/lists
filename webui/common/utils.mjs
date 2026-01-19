@@ -44,6 +44,12 @@ export const eqsa = s => parent_ => new Promise((res, rej) => {
   res([...els]);
 });
 
+export const closest = s => el => new Promise((res, rej) => {
+  const result = el.closest(s);
+  if (result) { res(result); }
+  else { rej(new Error(`No closest element for selector '${s}'`)); }
+});
+
 export const qsOrThrow = qs;
 
 export const qsOrIgnore = s => {
