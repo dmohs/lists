@@ -31,18 +31,37 @@
 
 .list .list-item {
   margin: 0.2rem 0;
-  padding-left: 1.8rem;
-  text-indent: -1.8rem;
+  display: flex;
+}
+
+.list .reorder-buttons {
+  display: none;
+  flex: 0 0 3.2rem;
+  justify-content: space-between;
+  margin-right: 0.5rem;
+}
+body:has(.list.reordering) {
+  padding-top: calc(100vh - 5rem);
+  padding-bottom: calc(100vh - 5rem);
+}
+.list.reordering .reorder-buttons {
+  display: flex;
+}
+.list .reorder-buttons button {
+  height: 1.3rem;
+  line-height: 1rem;
 }
 
 .list .status {
-  display: inline-block;
+  flex: 0 0 auto;
   width: 1.3rem;
   height: 1.3rem;
   cursor: default;
   border: 1px solid #ccc;
-  margin-bottom: -0.2rem;
   position: relative;
+}
+.list.reordering .status {
+  display: none;
 }
 
 .list .status .check {
@@ -69,25 +88,13 @@
 }
 
 .list .order {
-  margin-left: 0.5rem;
+  flex: 0 0 5.5rem;
+  align-self: center;
+  margin-left: 0.4rem;
   font-size: 60%;
 }
 .list.hidden-order .order {
   display: none;
-}
-
-.list.reordering .list-item {
-  text-indent: -1rem;
-}
-.list .reorder-buttons {
-  display: none;
-  transform: translateY(-2%);
-}
-.list.reordering .reorder-buttons {
-  display: inline-block;
-}
-.list .reorder-buttons button {
-  line-height: 1rem;
 }
 
 .add-root {

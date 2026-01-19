@@ -4,7 +4,7 @@ import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
-import {isString, eqs, eqsa, closest, qid, qs, qsa} from '../common/utils.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, closest} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
@@ -90,10 +90,10 @@ const renderListItem = item => {
 
 const renderList = list => {
   const asText = list.map(item => (item[0] === 'c' ? 'X' : '_')+' '+item[2]).join('\n');
-  qs('#list').map(el => {
+  qs('#list').then(el => {
     list.map(item => el.appendChild(renderListItem(item)));
   });
-  qs('.list-body').map(el => { el.classList.remove('hidden'); });
+  qs('.list-body').then(el => { el.classList.remove('hidden'); });
   toggleDeleteButton();
 };
 
@@ -122,17 +122,17 @@ const listClickEventListener = e => {
 };
 
 const showAddItemPanel = () => {
-  qs('.btn.add').map(el => el.classList.add('hidden'));
-  qid('add-item').map(el => {
+  qs('.btn.add').then(el => el.classList.add('hidden'));
+  qid('add-item').then(el => {
     el.classList.remove('hidden');
-    qs('input').map(el => el.select());
+    qs('input').then(el => el.select());
   });
 };
 
 const hideAddItemPanel = () => {
-  qid('add-item').map(el => { el.classList.add('hidden') });
-  qs('.btn.add').map(el => { el.classList.remove('hidden') });
-}
+  qid('add-item').then(el => el.classList.add('hidden'));
+  qs('.btn.add').then(el => el.classList.remove('hidden'));
+};
 
 const maxOrder = () =>
       Math.max(...qsa('.list .list-item .order')
@@ -144,8 +144,8 @@ const addItem = inputEl => {
     hideAddItemPanel();
     return;
   }
-  u.withFixedScroll('#add-item', () => {
-    qs('#list').map(el =>
+  u.withFixedScroll('#add-item'), () => {
+    qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
     postChanges([['a', label]])
@@ -158,7 +158,7 @@ const addItem = inputEl => {
           });
         }
       }));
-  });
+  };
 };
 
 const deleteCheckedItems = () => {
@@ -275,26 +275,32 @@ const addReorderHandlers = () => {
       const thisItem = e.target.closest('.list-item');
       const aboveItem = thisItem.previousElementSibling;
       const list = e.target.closest('.list');
-      list.insertBefore(thisItem, aboveItem);
+      u.withFixedScroll(thisItem, () => {
+        list.insertBefore(thisItem, aboveItem);
+      });
     }
     if (e.target.matches('button.move-down')) {
       fetchMove('d', e.target);
       const thisItem = e.target.closest('.list-item');
       const twoBelowItem = thisItem.nextElementSibling.nextElementSibling;
       const list = e.target.closest('.list');
-      list.insertBefore(thisItem, twoBelowItem);
+      u.withFixedScroll(thisItem, () => {
+        list.insertBefore(thisItem, twoBelowItem);
+      });
     }
   }));
 
-  eqs('#button-bar .reorder.start')().then(btn => btn.addEventListener('click', e => {
-    eqs('#list')().then(el => el.classList.add('reordering'));
+  eqs('#button-bar .reorder.start')().then(u.addListener('click', (e, btn) => {
+    qs('#list').then(u.addClass('reordering'));
     btn.classList.add('hidden');
     eqs('#button-bar .reorder.done')().then(btn => btn.classList.remove('hidden'));
+    qs('.list-item:last-child').then(l => l.scrollIntoView({behavior: 'instant', block: 'end'}));
+    requestAnimationFrame(() => document.documentElement.scrollTop += 20);
   }));
-  eqs('#button-bar .reorder.done')().then(btn => btn.addEventListener('click', e => {
-    eqs('#list')().then(el => el.classList.remove('reordering'));
-    btn.classList.add('hidden');
-    eqs('#button-bar .reorder.start')().then(btn => btn.classList.remove('hidden'));
+  eqs('#button-bar .reorder.done')().then(u.addListener('click', (e, btn) => {
+    qs('#list').then(u.remClass('reordering'));
+    u.addClass('hidden')(btn);
+    qs('#button-bar .reorder.start').then(u.remClass('hidden'));
   }));
 };
 

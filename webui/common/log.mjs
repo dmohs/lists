@@ -1,8 +1,8 @@
-import {isString, eqs, qid, qs, qsOrThrow} from './utils.mjs';
+import {isString, eqs, closest, qid, qs, qsa} from './utils.mjs';
 
 export const log = (msg) => {
   // console.trace(msg);
-  qs('#log').map(el => {
+  qs('#log').then(el => {
     let s = null;
     if (isString(msg)) { s = msg; }
     else if (msg instanceof Error) {

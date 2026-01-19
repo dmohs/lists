@@ -25,18 +25,14 @@ export const lsPut = k => v => new Promise((res, rej) => {
   res(v);
 });
 
-export const qs = s => {
-  const el = document.querySelector(s);
-  if (el === null) { throw new Error('No element found for selector \''+s+'\''); }
-  return [el];
-};
-
 export const eqs = s => parent_ => new Promise((res, rej) => {
   const parent = parent_ ?? document;
   const el = parent.querySelector(s);
   if (el) { res(el); }
   else { rej(new Error(`No element found for selector '${s}'`)); }
 });
+
+export const qs = s => eqs(s)();
 
 export const eqsa = s => parent_ => new Promise((res, rej) => {
   const parent = parent_ ?? document;
@@ -50,26 +46,24 @@ export const closest = s => el => new Promise((res, rej) => {
   else { rej(new Error(`No closest element for selector '${s}'`)); }
 });
 
+export const qsa = s => [...document.querySelectorAll(s)];
+
+export const qid = id => new Promise((res, rej) => {
+  const el = document.getElementById(id);
+  if (el === null) { rej(new Error('No element found with ID \''+id+'\'')); }
+  res(el);
+});
+
+export const addClass = className => el => el.classList.add(className);
+export const remClass = className => el => el.classList.remove(className);
+
 export const setClassEnabled = (className, enabled) => el => {
   if (enabled) { el.classList.add(className); }
   else { el.classList.remove(className); }
 };
 
-export const qsOrThrow = qs;
-
-export const qsOrIgnore = s => {
-  const el = document.querySelector(s);
-  if (el === null) { return [] }
-  return [el];
-}
-
-export const qsa = s => [...document.querySelectorAll(s)];
-
-export const qid = id => {
-  const el = document.getElementById(id);
-  if (el === null) { throw new Error('No element found with ID \''+id+'\'') }
-  return [el];
-}
+export const addListener = (eventName, cb) => el =>
+  el.addEventListener(eventName, e => cb(e, el));
 
 // Detect coarse (finger) vs fine (mouse) pointer
 export const isPointerCoarse = () => window.matchMedia('(pointer: coarse)').matches;
@@ -79,8 +73,8 @@ export const isPointerFine = () => window.matchMedia('(pointer: fine)').matches;
 export const canHover = () => window.matchMedia('(hover: hover)').matches;
 export const cannotHover = () => window.matchMedia('(hover: none)').matches;
 
-export const withFixedScroll = (sel, f) => {
-  const el = document.querySelector(sel);
+export const withFixedScroll = (elOrSel, f) => {
+  const el = isString(elOrSel) ? document.querySelector(elOrSel) : elOrSel;
   const y = el.getBoundingClientRect().top;
 
   f();
@@ -88,5 +82,6 @@ export const withFixedScroll = (sel, f) => {
   requestAnimationFrame(() => {
     const newY = el.getBoundingClientRect().top;
     window.scrollBy(0, newY - y);
+    // console.log(elOrSel, 'scrolled', newY, y, newY - y);
   });
 };

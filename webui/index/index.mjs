@@ -4,11 +4,11 @@ import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
-import {isString, eqs, closest, qid, qs, qsa} from '../common/utils.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, closest} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const loadLists = () => {
-  qs('#lists-container ul').map(ctr => {
+  qs('#lists-container ul').then(ctr => {
     c.lsGetListIds().then(ids => ids.map(id => {
       const el = document.getElementById('list-link-template').content.cloneNode(true);
       el.querySelector('li').id ='item-list-'+id;
@@ -48,7 +48,7 @@ const setListNames = configsById =>
       .then(ids => ids.map(id => {
         const n = configsById[id]?.name;
         if (n) {
-          qid('item-list-'+id).map(el => { el.querySelector('a').textContent = n; });
+          qid('item-list-'+id).then(el => { el.querySelector('a').textContent = n; });
         }
       }));
 */
