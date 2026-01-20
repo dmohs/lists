@@ -15,7 +15,7 @@ nnsib as (
   select ord
   from list
   where ord > (select ord from nextsib)
-  order by ord desc
+  order by ord asc
   limit 1
 )
 update list
