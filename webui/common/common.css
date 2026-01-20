@@ -13,6 +13,27 @@
   font-size: inherit;
 }
 
+#status {
+  position: absolute;
+  top: 2px;
+  right: 0.5rem;
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 5px;
+}
+#status.white {
+  background: #eee;
+}
+#status.green {
+  background: #060;
+}
+#status.red {
+  background: #800;
+}
+#status.orange {
+  background: #840;
+}
+
 #button-bar {
   margin: var(--margin);
   margin-top: 3rem;

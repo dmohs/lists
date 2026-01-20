@@ -66,22 +66,3 @@ input, button, textarea, select {
 .hidden {
   display: none;
 }
-
-#status {
-  position: absolute;
-  top: 2px;
-  right: 0.5rem;
-  height: 0.5rem;
-  width: 0.5rem;
-  border-radius: 5px;
-}
-#status.green {
-  background: #060;
-}
-#status.red {
-  background: #800;
-}
-#status.orange {
-  background: #840;
-}
-

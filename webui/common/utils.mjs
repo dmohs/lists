@@ -54,8 +54,8 @@ export const qid = id => new Promise((res, rej) => {
   res(el);
 });
 
-export const addClass = className => el => el.classList.add(className);
-export const remClass = className => el => el.classList.remove(className);
+export const addClass = className => el => { el.classList.add(className); return el; };
+export const remClass = className => el => { el.classList.remove(className); return el; };
 
 export const setClassEnabled = (className, enabled) => el => {
   if (enabled) { el.classList.add(className); }

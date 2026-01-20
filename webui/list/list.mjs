@@ -11,9 +11,29 @@ const gap = 1_000_000_000;
 let pow = null;
 const apiDelayMs = 0; // TODO: alert on this somehow
 
+const promiseQueue = [];
+
+const dequeueStartPromise = () => {
+  promiseQueue.shift();
+  // console.log('dequeued, length is now', promiseQueue.length);
+  if (promiseQueue.length > 0) {
+    promiseQueue[0]();
+  }
+  return promiseQueue.length;
+};
+
+const enqueuePromise = (f, ...args) => { // f is a function that returns a promise
+  promiseQueue.push(() => f(...args).finally(() => dequeueStartPromise()));
+  // console.log('promise queued, length is now', promiseQueue.length);
+  if (promiseQueue.length === 1) {
+    promiseQueue[0]();
+  }
+  return promiseQueue.length;
+};
+
 const fetchApi = (path, fetchArgs) => u.delay(apiDelayMs)
       .then(() => {
-        log('fetchApi: '+(fetchArgs?.method ?? 'GET')+' '+path);
+        s.pushStatusPending('fetchApi: '+(fetchArgs?.method ?? 'GET')+' '+path);
         return fetch('/api/lists/'+listId+(path ?? ''), fetchArgs);
       }).then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
       .then(s.logResponse);
@@ -111,12 +131,12 @@ const listClickEventListener = e => {
     log('X->_ '+label);
     listItem.classList.remove('checked');
     listItem.classList.add('unchecked');
-    postChanges([['s', label, 'u']]);
+    enqueuePromise(() => postChanges([['s', label, 'u']]));
   } else {
     log('_->X '+label);
     listItem.classList.remove('unchecked');
     listItem.classList.add('checked');
-    postChanges([['s', label, 'c']]);
+    enqueuePromise(() => postChanges([['s', label, 'c']]));
   }
   toggleDeleteButton();
 };
@@ -358,11 +378,12 @@ const main = () => {
 
   s.startStatusTics();
 
-  fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
-    .then(_ => fetchConfig()).then(u.ignoreIfNull)
-    .then(c.lsPutConfig(listId))
-    .then(config => config?.name).then(u.ignoreIfNull)
-    .then(name => setPageTitle(name));
+  enqueuePromise(() =>
+    fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
+      .then(_ => fetchConfig()).then(u.ignoreIfNull)
+      .then(c.lsPutConfig(listId))
+      .then(config => config?.name).then(u.ignoreIfNull)
+      .then(name => setPageTitle(name)));
 
   addAddItemListeners();
 

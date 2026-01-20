@@ -2,30 +2,40 @@ import {log} from '../common/log.mjs';
 import {isString, eqs, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
-const setStatusRed = () => eqs('#status')().then(el => {
+const resetStatus = () => qs('#status').then(el => {
+  el.classList.remove('white');
+  el.classList.remove('red');
   el.classList.remove('green');
+  el.classList.remove('orange');
+  return el;
+});
+const setStatusWhite = () => qs('#status').then(resetStatus).then(el => {
+  el.classList.add('white');
+});
+const setStatusRed = () => qs('#status').then(resetStatus).then(el => {
   el.classList.add('red');
-  el.classList.remove('orange');
+  return el;
 });
-const setStatusGreen = () => eqs('#status')().then(el => {
+const setStatusGreen = () => qs('#status').then(resetStatus).then(el => {
   el.classList.add('green');
-  el.classList.remove('red');
-  el.classList.remove('orange');
+  return el;
 });
-const setStatusOrange = () => eqs('#status')().then(el => {
-  el.classList.remove('green');
-  el.classList.remove('red');
+const setStatusOrange = () => qs('#status').then(resetStatus).then(el => {
   el.classList.add('orange');
-});
-const resetStatus = () => eqs('#status')().then(el => {
-  el.classList.remove('red');
-  el.classList.remove('green');
-  el.classList.remove('orange');
+  return el;
 });
 
 const statusQueue = [];
-let currentStatusTics = Infinity;
+let currentStatusTics = 0;
 let sawRed = false;
+
+export const pushStatusPending = msg => {
+  if (statusQueue.length > 0) {
+    statusQueue.push('space');
+  }
+  statusQueue.push('white');
+  return log(msg);
+};
 
 export const pushStatusSuccess = msg => {
   if (statusQueue.length > 0) {
@@ -51,7 +61,9 @@ export const clearFailure = () => {
 };
 
 const setStatusFromQueue = status => {
-  if (status === 'red') {
+  if (status === 'white') {
+    setStatusWhite();
+  } else if (status === 'red') {
     setStatusRed();
   } else if (status === 'green') {
     if (sawRed) {
@@ -74,7 +86,7 @@ const ticStatus = () => {
     if (statusQueue.length > 1 && currentStatusTics > 2) {
       statusQueue.shift();
       currentStatusTics = 0;
-    } else if (currentStatusTics > 20) {
+    } else if (currentStatusTics > 10) {
       statusQueue.shift();
       currentStatusTics = 0;
       if (!sawRed) {
@@ -84,7 +96,7 @@ const ticStatus = () => {
   }
 };
 
-export const startStatusTics = () => { setInterval(ticStatus, 100); };
+export const startStatusTics = () => { setInterval(ticStatus, 50); };
 
 export const catchResponse = r => {
   pushStatusFailure(r.status+' from '+r.url);
