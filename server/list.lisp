@@ -16,8 +16,9 @@
 
 (defun handle-create-list (req list-id)
   (let ((created? (storage:create-db list-id)))
-    (declare (ignore created?))
-    (finish-201-created (req-stream req))))
+    (if created?
+        (finish-201-created req)
+        (finish-200-text req "Found."))))
 (export 'handle-create-list)
 
 (defun handle-get-list (req list-id)

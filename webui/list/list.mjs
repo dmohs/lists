@@ -33,7 +33,7 @@ const enqueuePromise = (f, ...args) => { // f is a function that returns a promi
 
 const fetchApi = (path, fetchArgs) => u.delay(apiDelayMs)
       .then(() => {
-        s.pushStatusPending('fetchApi: '+(fetchArgs?.method ?? 'GET')+' '+path);
+        s.pushStatusPending('fetchApi: '+(fetchArgs?.method ?? 'GET')+' '+(path ?? '/'));
         return fetch('/api/lists/'+listId+(path ?? ''), fetchArgs);
       }).then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
       .then(s.logResponse);
@@ -47,7 +47,10 @@ const fetchAndSetPow = () => fetchChallenge()
       .then(solution => { pow = solution; });
 
 const fetchList = (attempts = 1) => {
-  if (attempts > 2) { return null; }
+  if (attempts > 3) {
+    console.trace(log(`Too many attempts (${attempts}).`));
+    return null;
+  }
   if (pow) {
     const path = '/api/lists/'+listId;
     log('fetch: GET '+path);
@@ -55,23 +58,23 @@ const fetchList = (attempts = 1) => {
       if (r.status === 200) {
         s.logResponse(r);
         return r.json();
-      }
-      else if (r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
+      } else if (r.status === 401 && r.headers.get('error-code') === 'pow-invalid') {
         pow = null;
-        return fetchAndSetPow().then(_ => fetchList(attempts++));
-      }
-      else if (r.status === 404) {
-        if (JSON.parse(localStorage.getItem('list-ids')).includes(listId)) {
-          return createList().then(_ => fetchList(attempts++));
-        } else {
-          eqs('#not-found').then(el => el.classList.remove('hidden'));
-          return null;
-        }
+        return fetchAndSetPow().then(_ => fetchList(attempts+1));
+      } else if (r.status === 404) {
+        return c.lsGetListIds().then(ids => {
+          if(ids.includes(listId)) {
+            return createList().then(_ => fetchList(attempts+1));
+          } else {
+            qs('#not-found').then(el => el.classList.remove('hidden'));
+            return null;
+          }
+        });
       }
       return null;
     });
   } else {
-    return fetchAndSetPow().then(_ => fetchList(attempts++));
+    return fetchAndSetPow().then(_ => fetchList(attempts+1));
   }
 };
 

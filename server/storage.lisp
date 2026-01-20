@@ -35,7 +35,7 @@
 (defun create-db (list-id)
   (let ((dbp (db-path list-id)))
     (ensure-directories-exist dbp)
-    (when (probe-file dbp)
+    (when (not (probe-file dbp))
       (uiop:run-program
        (append options:*sqlite3-cmd* (list dbp ".read sql/schema.sql")))
       t)))

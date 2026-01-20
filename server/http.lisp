@@ -89,8 +89,9 @@
   (http-write-ln stream ""))
 (export 'h-end)
 
-(defun finish-200-text (stream body)
-  (->! stream respond-200-ok
+(defun finish-200-text (req body)
+  (req-log req "200 OK (~a bytes [text/plain])" (length body))
+  (->! (req-stream req) respond-200-ok
        h-text/plain
        (h-content-length (length body))
        h-close
@@ -99,8 +100,9 @@
        finish-output))
 (export 'finish-200-text)
 
-(defun finish-201-created (stream)
-  (->! stream respond-201-created
+(defun finish-201-created (req)
+  (req-log req "201 Created")
+  (->! (req-stream req) respond-201-created
        h-close
        h-end
        finish-output))
@@ -117,7 +119,7 @@
        finish-output))
 (export 'finish-400-bad-request)
 
-(defun finish-401-unauthorized (req &key code (message "Unauthorized."))
+(defun finish-401-unauthorized (req &key code (message "Unauthorized"))
   (req-log req "401 ~a (~a)" message code)
   (flet ((maybe-code (s) (when code (h-error-code s code))))
     (->! (req-stream req) respond-401-unauthorized

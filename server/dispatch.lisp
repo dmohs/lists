@@ -127,7 +127,7 @@
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
       ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
-      ((string= "time" root) (finish-200-text (req-stream req) (http-date)))
+      ((string= "time" root) (finish-200-text req (http-date)))
       ((null root) (dispatch-static req "index/index.html"))
       (t (finish-404-not-found req)))))
 

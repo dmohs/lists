@@ -54,7 +54,7 @@ const setListNames = configsById =>
 */
 
 const addCreateListener = () => {
-  eqs('button.create')().then(el => { el.addEventListener('click', e => {
+  qs('button.create').then(el => { el.addEventListener('click', e => {
     fetch('/api/random-list-id')
       .then(u.rejectBadResponse).catch(u.catchAndReject(s.catchResponse))
       .then(r => r.text()).then(t => t.trim())
@@ -62,7 +62,7 @@ const addCreateListener = () => {
         c.lsGetListIds()
           .then(ids => ids.includes(listId) ? Promise.reject(listId) : ids)
           .then(ids => [...ids, listId])
-          // .then(c.lsPutListIds())
+          .then(c.lsPutListIds())
           .catch(existingListId => null);
         return listId;
       })
