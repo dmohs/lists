@@ -39,7 +39,8 @@ body {
   font-feature-settings: "liga" 1, "calt" 1;
   color: #fdfdfd;
   background: #111;
-  padding-top: 0.5rem; /* room for title bar */
+  margin: var(--margin);
+  padding-top: 1.2rem; /* room for title bar */
 }
 
 svg {
@@ -49,18 +50,12 @@ button:is(:disabled) svg {
   fill: graytext;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  margin: 0 0 0.5em;
-  font-weight: 600;
-  line-height: 1.25;
+h1, h2, h3, h4, h5, h6, ul {
+  margin: 0;
 }
 
 input, button, textarea, select {
   font: inherit;
-}
-
-.main-body button {
-  padding: 0.2rem 0.4rem;
 }
 
 .hidden {

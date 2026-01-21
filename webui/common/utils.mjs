@@ -3,7 +3,7 @@ export const isString = s => {
 };
 
 export const delay = ms =>
-  new Promise((res, rej) => ms > 0 ? setTimeout(res, ms) : res());
+    new Promise((res, rej) => ms === null ? res() : setTimeout(res, ms));
 
 export const rejectBadResponse = r => new Promise((res, rej) => {
   if (r.ok) { res(r); } else { rej(r); }
@@ -34,19 +34,18 @@ export const eqs = s => parent_ => new Promise((res, rej) => {
 
 export const qs = s => eqs(s)();
 
-export const eqsa = s => parent_ => new Promise((res, rej) => {
+export const eqsa = s => parent_ => {
   const parent = parent_ ?? document;
-  const els = parent.querySelectorAll(s);
-  res([...els]);
-});
+  return [...parent.querySelectorAll(s)];
+};
+
+export const qsa = s => eqsa(s)(document);
 
 export const closest = s => el => new Promise((res, rej) => {
   const result = el.closest(s);
   if (result) { res(result); }
   else { rej(new Error(`No closest element for selector '${s}'`)); }
 });
-
-export const qsa = s => [...document.querySelectorAll(s)];
 
 export const qid = id => new Promise((res, rej) => {
   const el = document.getElementById(id);
@@ -63,7 +62,7 @@ export const setClassEnabled = (className, enabled) => el => {
 };
 
 export const addListener = (eventName, cb) => el =>
-  el.addEventListener(eventName, e => cb(e, el));
+    el.addEventListener(eventName, e => cb(el, e));
 
 // Detect coarse (finger) vs fine (mouse) pointer
 export const isPointerCoarse = () => window.matchMedia('(pointer: coarse)').matches;

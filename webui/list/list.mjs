@@ -313,17 +313,25 @@ const addReorderHandlers = () => {
     }
   }));
 
-  eqs('#button-bar .reorder.start')().then(u.addListener('click', (e, btn) => {
-    qs('#list').then(u.addClass('reordering'));
-    btn.classList.add('hidden');
-    eqs('#button-bar .reorder.done')().then(btn => btn.classList.remove('hidden'));
-    qs('.list-item:last-child').then(l => l.scrollIntoView({behavior: 'instant', block: 'end'}));
-    requestAnimationFrame(() => document.documentElement.scrollTop += 20);
+  eqs('#button-bar button.reorder')().then(u.addListener('click', (btn, e) => {
+    qs('.list-body').then(lb =>
+      u.withFixedScroll(btn, () => u.addClass('reordering')(lb)));
+    btn.disabled = true;
+    u.delay(100).then(() =>
+      qs('.list-item:last-child').then(li => {
+        if (li.getBoundingClientRect().top < 0) {
+          li.scrollIntoView({behavior: 'smooth', block: 'start'});
+        }
+      }));
   }));
-  eqs('#button-bar .reorder.done')().then(u.addListener('click', (e, btn) => {
-    qs('#list').then(u.remClass('reordering'));
-    u.addClass('hidden')(btn);
-    qs('#button-bar .reorder.start').then(u.remClass('hidden'));
+  qsa('.ctr.reorder-done').map(u.addListener('click', (ctr, e) => {
+    if (e.target.matches('button')) {
+      qs('#button-bar button.reorder').then(btn => {
+        btn.disabled = false;
+        qs('.list-body').then(lb =>
+          u.withFixedScroll(btn, () => u.remClass('reordering')(lb)));
+      });
+    }
   }));
 };
 
@@ -407,5 +415,4 @@ eh.installRootErrorHandler();
 const listId = window.location.pathname.split('/').slice(-1)[0];
 document.title = 'List '+listId;
 
-// document.addEventListener('DOMContentLoaded', main)
 window.addEventListener('load', main);

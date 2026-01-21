@@ -17,6 +17,10 @@
   </head>
   <body>
     <div id="not-found" class="hidden"><h2>Not found.</h2></div>
+    <div class="ctr reorder-done">
+      <button>Done Reordering</button>
+      <hr>
+    </div>
     <div class="list-body hidden">
       <div id="list" class="list hidden-order">
         <template id="list-item-template">
@@ -36,6 +40,10 @@
           <input type="text" autocapitalize="on">
         </div>
       </div>
+    </div> <!-- div.list-body -->
+    <div class="ctr reorder-done">
+      <hr>
+      <button>Done Reordering</button>
     </div>
     <div id="button-bar">
       <span class="left">
@@ -52,8 +60,7 @@
       </span>
       <span class="right">
         <button class="advanced show">Advanced...</button>
-        <button class="reorder start">Reorder...</button>
-        <button class="reorder done hidden">Done</button>
+        <button class="reorder">Reorder...</button>
         <button class="logs show">Open Log</button>
       </span>
     </div>
