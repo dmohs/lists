@@ -315,7 +315,7 @@ const addReorderHandlers = () => {
 
   eqs('#button-bar button.reorder')().then(u.addListener('click', (btn, e) => {
     qs('.list-body').then(lb =>
-      u.withFixedScroll(btn, () => u.addClass('reordering')(lb)));
+      u.withFixedScroll('.list-item:last-child', () => u.addClass('reordering')(lb)));
     btn.disabled = true;
     u.delay(100).then(() =>
       qs('.list-item:last-child').then(li => {
