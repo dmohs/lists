@@ -313,7 +313,7 @@ const addReorderHandlers = () => {
     }
   }));
 
-  eqs('#button-bar button.reorder')().then(u.addListener('click', (btn, e) => {
+  qs('.button-bar button.reorder').then(u.addListener('click', (btn, e) => {
     qs('.list-body').then(lb =>
       // Maybe this is right?
       u.withFixedScroll('.list-item:last-child', () => u.addClass('reordering')(lb)));
@@ -327,7 +327,7 @@ const addReorderHandlers = () => {
   }));
   qsa('.ctr.reorder-done').map(u.addListener('click', (ctr, e) => {
     if (e.target.matches('button')) {
-      qs('#button-bar button.reorder').then(btn => {
+      qs('.button-bar button.reorder').then(btn => {
         btn.disabled = false;
         qs('.list-body').then(lb =>
           u.withFixedScroll(btn, () => u.remClass('reordering')(lb)));
@@ -336,9 +336,35 @@ const addReorderHandlers = () => {
   }));
 };
 
+const addEditItemsHandlers = () => {
+  const editItemsBtn = document.querySelector('button.edit-items');
+  editItemsBtn.addEventListener('click', e => {
+    editItemsBtn.disabled = true;
+    qs('.list').then(u.addClass('editing-items'));
+  });
+  qs('button.done-editing-items').then(u.addListener('click', (btn, e) => {
+    editItemsBtn.disabled = false;
+    qs('.list').then(u.remClass('editing-items'));
+    qsa('.list-item.deleted').map(li => li.remove());
+  }));
+  qs('button.cancel-editing-items').then(u.addListener('click', (btn, e) => {
+    editItemsBtn.disabled = false;
+    qs('.list').then(u.remClass('editing-items'));
+    qsa('.list-item.deleted').map(li => li.classList.remove('deleted'));
+  }));
+  qs('.list').then(u.addListener('click', (list, e) => {
+    if (!list.classList.contains('editing-items')) { return; }
+    if (e.target.matches('.label')) {
+      log('Item editing not yet supported.');
+    } else if (e.target.closest('button.delete-item')) {
+      e.target.closest('.list-item').classList.add('deleted');
+    }
+  }));
+};
+
 const configureAdvancedPanel = () => {
-  eqs('button.advanced.show')().then(btn => btn.addEventListener('click', e => {
-    eqs('.panel.advanced')().then(pnl => {
+  qs('button.advanced.show').then(btn => btn.addEventListener('click', e => {
+    qs('.panel.advanced').then(pnl => {
       pnl.classList.remove('hidden');
       const st = document.documentElement.scrollTop;
       pnl.scrollIntoView({block: 'nearest'});
@@ -405,6 +431,7 @@ const main = () => {
 
   addRenameListeners();
   addReorderHandlers();
+  addEditItemsHandlers();
   configureAdvancedPanel();
 
   // l.showLog();

@@ -23,13 +23,6 @@
 .list {
   margin: 0.3rem;
 }
-.list-body.reordering .list {
-  margin-left: 0;
-  margin-right: -1.5rem;
-}
-.list-body.reordering .add-root {
-  display: none;
-}
 
 .list .list-item {
   margin: 0.2rem 0;
@@ -38,30 +31,9 @@
 .list .list-item:last-child {
   scroll-margin-top: 2rem;
 }
-
-.list-body .reorder-buttons {
-  display: none;
-  flex: 0 0 3.1rem;
-  justify-content: space-between;
-}
-body:has(.list-body.reordering) {
-  padding-top: calc(100vh - 5rem);
-  padding-bottom: calc(100vh - 5rem);
-}
-.list-body.reordering .reorder-buttons {
-  display: flex;
-}
-.list .reorder-buttons button {
+.list button {
   height: 1.3rem;
   line-height: 1rem;
-}
-.ctr.reorder-done {
-  display: none;
-  flex-direction: column;
-  width: 12rem;
-}
-body:has(.list-body.reordering) .ctr.reorder-done {
-  display: flex;
 }
 
 .list .status {
@@ -114,11 +86,87 @@ body:has(.list-body.reordering) .ctr.reorder-done {
   padding-right: 4rem;
 }
 
-#add-item input {
+.add-root input {
   padding: 0.1rem;
 }
 
 button.delete svg {
   height: 1.5rem;
+  width: 1.5rem;
   vertical-align: text-bottom;
+}
+
+/*
+
+** Reordering **
+
+*/
+
+.list-body.reordering .list {
+  margin-left: 0;
+  margin-right: -1.5rem;
+}
+.list-body.reordering .add-root {
+  display: none;
+}
+
+.list-body .reorder-buttons {
+  display: none;
+  flex: 0 0 3.1rem;
+  justify-content: space-between;
+}
+body:has(.list-body.reordering) {
+  padding-top: calc(100vh - 5rem);
+  padding-bottom: calc(100vh - 5rem);
+}
+.list-body.reordering .reorder-buttons {
+  display: flex;
+}
+.ctr.reorder-done {
+  display: none;
+  flex-direction: column;
+  width: 12rem;
+}
+body:has(.list-body.reordering) .ctr.reorder-done {
+  display: flex;
+}
+
+/*
+
+** Item Editing **
+
+*/
+
+body:not(:has(.list.editing-items)) .list-item .ctr.delete-item {
+  display: none;
+}
+body:has(.list.editing-items) .list-item .label {
+  cursor: default;
+}
+.list-item .ctr.delete-item {
+  position: relative;
+  flex: 0 0 1.3rem;
+}
+.list-item .ctr.delete-item button {
+  position: absolute;
+  left: -0.3rem;
+}
+.list.editing-items .list-item .ctr.delete-item {
+  display: initial;
+}
+.list.editing-items .status {
+  display: none;
+}
+body:has(.list.editing-items) .add-root {
+  display: none;
+}
+body:not(:has(.list.editing-items)) .ctr.editing-state {
+  display: none;
+}
+.list-item .delete-item svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+.list-item.deleted * {
+  visibility: hidden;
 }

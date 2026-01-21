@@ -35,19 +35,25 @@
   background: #840;
 }
 
-#button-bar {
+.button-bar {
   margin: var(--margin);
-  margin-top: 3rem;
   display: flex;
   align-items: flex-end;
 }
-
-#button-bar span.left {
+.button-bar.upper {
+  margin-top: 3rem;
+}
+.button-bar span.left {
   flex: 1 1 auto;
 }
-#button-bar span.right {
+.button-bar span.right {
   font-size: xx-small;
   flex: 0 1 auto;
+}
+.button-bar.lower {
+  margin-top: 0.5rem;
+  font-size: xx-small;
+  justify-content: flex-end;
 }
 
 .panel {
