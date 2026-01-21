@@ -50,9 +50,8 @@
       </div>
       <div class="add-root">
         <button class="btn add">Add Item</button>
-        <div id="add-item" class="hidden">
-          <input type="text" autocapitalize="on">
-        </div>
+        <textarea autocapitalize="on" rows="1"></textarea>
+        <div class="help">Backslash '\' before a newline inserts a new line.</div>
       </div>
     </div> <!-- div.list-body -->
     <div class="ctr reorder-done">
@@ -76,8 +75,10 @@
       </span>
     </div>
     <div class="button-bar lower">
-      <button class="advanced show">Advanced...</button>
-      <button class="logs show">Open Log</button>
+      <span class="right">
+        <button class="advanced show">Advanced...</button>
+        <button class="logs show">Open Log</button>
+      </span>
     </div>
     <div class="advanced panel hidden">
       <h2>advanced</h2>

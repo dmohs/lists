@@ -69,6 +69,7 @@
 
 .list .label {
   margin-left: 0.4rem;
+  white-space: pre-wrap;
 }
 
 .list .order {
@@ -81,13 +82,35 @@
   display: none;
 }
 
+.add-root {
+  margin-left: 2rem;
+}
 .add-root button {
   padding-left: 4rem;
   padding-right: 4rem;
 }
-
-.add-root input {
+.add-root.active button {
+  display: none;
+}
+.add-root textarea {
   padding: 0.1rem;
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+  min-width: 50%;
+}
+body.no-field-sizing textarea {
+  width: 100%;
+}
+.add-root:not(.active) textarea {
+  display: none;
+}
+.add-root .help {
+  margin-top: 2px;
+  font-size: xx-small;
+}
+.add-root:not(.active) .help {
+  display: none;
 }
 
 button.delete svg {

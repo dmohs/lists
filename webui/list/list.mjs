@@ -84,6 +84,19 @@ const postChanges = changes => fetchApi('/changes', {
   method: 'POST', headers: {pow}, body: JSON.stringify(changes)
 }).then(r => r.json());
 
+//
+//
+// UI
+//
+//
+
+const maybeSizeToFit = el => {
+  if (!CSS.supports('field-sizing', 'content')) {
+    el.style.height = '';
+    el.style.height = (el.scrollHeight + 4) + 'px';
+  }
+};
+
 const getOrder = orderEl => parseInt(orderEl.dataset.value);
 const setOrder = order => orderEl => {
   orderEl.textContent = order.toLocaleString();
@@ -144,33 +157,23 @@ const listClickEventListener = e => {
   toggleDeleteButton();
 };
 
-const showAddItemPanel = () => {
-  qs('.btn.add').then(el => el.classList.add('hidden'));
-  qid('add-item').then(el => {
-    el.classList.remove('hidden');
-    qs('input').then(el => el.select());
-  });
-};
-
-const hideAddItemPanel = () => {
-  qid('add-item').then(el => el.classList.add('hidden'));
-  qs('.btn.add').then(el => el.classList.remove('hidden'));
-};
-
 const maxOrder = () =>
       Math.max(...qsa('.list .list-item .order')
                .map(getOrder)) ?? 0;
 
 const addItem = inputEl => {
   const label = inputEl.value.trim();
+  inputEl.value = '';
   if (label === '') {
-    hideAddItemPanel();
+    qs('.add-root').then(el => el.classList.remove('active'));
+    maybeSizeToFit(inputEl);
     return;
   }
-  u.withFixedScroll('#add-item', () => {
+  u.withFixedScroll('.add-root', () => {
     qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
+    maybeSizeToFit(inputEl);
     postChanges([['a', label]])
       .then(changes => changes.map(c => {
         if (c[0] === 'a') {
@@ -210,16 +213,26 @@ const setPageTitle = n => {
 };
 
 const addAddItemListeners = () => {
-  eqs('.btn.add')().then(el => {
-    el.addEventListener('click', e => showAddItemPanel());
+  qs('.btn.add').then(el => {
+    el.addEventListener('click', e => {
+      el.closest('.add-root').classList.add('active');
+      el.closest('.add-root').querySelector('textarea').select();
+    });
   });
-  eqs('#add-item input')().then(el => {
+  qs('.add-root textarea').then(el => {
     // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
     el.addEventListener('keydown', e => {
       if (e.keyCode === 13) { // Enter
-        addItem(e.target);
+        if (e.target.value.endsWith('\\')) {
+          e.target.value = e.target.value.slice(0, -1);
+          // Event propagation should now add the newline.
+        } else {
+          e.preventDefault();
+          addItem(e.target);
+        }
       } else if (e.keyCode === 27) { // Escape
-        hideAddItemPanel();
+        e.target.value = '';
+        qs('.add-root').then(el => el.classList.remove('active'));
       }
     });
   });
@@ -396,7 +409,6 @@ const configureAdvancedPanel = () => {
   });
 };
 
-
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
@@ -436,6 +448,16 @@ const main = () => {
 
   // l.showLog();
   // eh.testErrorHandling();
+
+
+  if (!CSS.supports('field-sizing', 'content')) {
+    qs('body').then(u.addClass('no-field-sizing'));
+    qs('.add-root textarea').then(ta => {
+      ta.addEventListener("input", e => {
+        maybeSizeToFit(ta);
+      });
+    });
+  }
 };
 
 eh.installRootErrorHandler();
@@ -444,3 +466,6 @@ const listId = window.location.pathname.split('/').slice(-1)[0];
 document.title = 'List '+listId;
 
 window.addEventListener('load', main);
+
+
+
