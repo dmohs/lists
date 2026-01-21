@@ -28,55 +28,6 @@
         (finish-404-not-found req))))
 (export 'handle-get-list)
 
-(defun read-content-length (headers)
-  (let ((cls (cdr (assoc "content-length" headers :test #'equalp))))
-    (when cls (parse-integer cls :junk-allowed t))))
-
-(defun read-http-stream (len stream)
-  (let* ((str (make-string len)))
-    (read-sequence str stream)
-    str))
-
-(defun http-read (len stream)
-  (let* ((buf (make-array len :element-type '(unsigned-byte 8)))
-         (len-read (read-sequence buf stream)))
-    (format t "read ~a bytes~%" len-read)
-    buf))
-
-(defun decode-utf8 (octets &key (start 0) end)
-  (sb-ext:octets-to-string
-   octets
-   :start start
-   :end end
-   :external-format :utf-8))
-
-(defun intern-this-package (str)
-  (intern (string-upcase str) (symbol-package 'intern-this-package)))
-
-(defun read-json (req len)
-  (handler-case
-      (json:decode-json-from-string
-       (decode-utf8 (http-read len (req-stream req))))
-    (error (e)
-      (values nil e))))
-  
-(defun read-changes (req len)
-  (multiple-value-bind (x e) (read-json req len)
-    (if e
-        (values nil "JSON parsing failed")
-        (if (and (consp x) (every (lambda (e) (and (consp e) (>= (length e) 2))) x))
-            (values x nil)
-            (values nil "JSON has an incorrect shape")))))
-              
-(defun read-list-http (headers stream)
-  (mapcar #'(lambda (x)
-	      (apply #'list
-		     (intern (string-upcase (car x)) (symbol-package 'read-list-http))
-		     (read-string (cadr x))
-		     (cddr x)))
-	  (json:decode-json-from-string
-	   (read-http-stream (or (read-content-length headers) 0) stream))))
-  
 (defun apply-changes (list-id changes)
   (storage:with-open-list-db (db list-id)
     (let ((results '()))
@@ -94,27 +45,27 @@
       (nreverse results))))
 
 (defun handle-post-list-changes (req list-id)
-  (with-required-content-length (len 1000 req)
-    (if (zerop len)
-        (finish-400-bad-request req "Empty request body")      
-        (with-request-timeout (req 3)
-          (multiple-value-bind (changes estr) (read-changes req len)
-            (if estr
-                (finish-400-bad-request req estr)
-                (let ((results (apply-changes list-id changes)))
-                  (finish-http-stream req
-                                      :status #'respond-201-created
-                                      :body (apply #'vector results)
-                                      :encode :json))))))))
+  (with-request-timeout (req 3)
+    (with-json-body (req 2000 changes)
+      (if (and (consp changes)
+               (every (lambda (e) (and (consp e) (>= (length e) 2)))
+                      changes))
+          (let ((results (apply-changes list-id changes)))
+            (finish-http-stream req
+                                :status #'respond-201-created
+                                :body (apply #'vector results)
+                                :encode :json))
+          (finish-400-bad-request req "JSON has an incorrect shape")))))
 (export 'handle-post-list-changes)
 
 (defun handle-create-diff (req list-id)
-  (let ((stored (storage:read-list list-id))
-        (given (read-list-http (req-headers req) (req-stream req))))
-    (finish-http-stream req
-                        :status #'respond-201-created
-                        :body (equal stored given)
-                        :encode :json)))
+  (with-request-timeout (req 3)
+    (with-json-body (req 5000 given)
+      (let ((stored (storage:read-list list-id)))
+        (finish-http-stream req
+                            :status #'respond-201-created
+                            :body (equal stored given)
+                            :encode :json)))))
 (export 'handle-create-diff)
 
 (defun handle-get-config (req list-id)
@@ -125,16 +76,8 @@
 (export 'handle-get-config)
 
 (defun handle-post-config-values (req list-id)
-  (handler-case
-      (with-required-content-length (len 1000 req)
-        (if (zerop len)
-            (finish-400-bad-request req "Empty request body")      
-            (let ((alist (json:decode-json-from-string
-                          (decode-utf8
-                           (http-read len (req-stream req))))))
-              (storage:write-config-values list-id alist)
-              (finish-http-stream req :body alist :encode :json))))
-    (json:json-syntax-error (e)
-      (declare (ignore e))
-      (finish-400-bad-request req "JSON syntax error parsing request body"))))
+  (with-request-timeout (req 3)
+    (with-json-body (req 1000 alist)
+      (storage:write-config-values list-id alist)
+      (finish-http-stream req :body alist :encode :json))))
 (export 'handle-post-config-values)

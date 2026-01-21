@@ -98,9 +98,8 @@
     socket))
 
 (defun sock-make-stream (s)
-  (socket-make-stream s
-                      :input t :output t :buffering :full
-                      :element-type '(unsigned-byte 8)))
+  (socket-make-stream
+   s :input t :output t :buffering :full :element-type '(unsigned-byte 8)))
 
 (defun ipv4-octets-to-string (octets)
   (format nil "~d.~d.~d.~d"

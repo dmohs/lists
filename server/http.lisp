@@ -216,7 +216,7 @@
 (defun finish-http-stream (req &key (status #'respond-200-ok)
                                     body encode)
   (let ((body (case encode
-                (:json (json:encode-json-to-string body))
+                (:json (json-encode body))
                 (:lisp (with-output-to-string (s)
                          (pprint body s)
                          (write-char #\Newline s)))
@@ -297,6 +297,11 @@
                (progn ,@body))))))
 (export 'with-required-content-length)
 
+(defun http-read (len stream)
+  (let* ((buf (make-array len :element-type '(unsigned-byte 8)))
+         (len-read (read-sequence buf stream)))
+    (decode-utf8 buf :end len-read)))
+
 (defmacro with-request-timeout ((req seconds) &body body)
   `(handler-case
        (sb-sys:with-deadline (:seconds ,seconds)
@@ -304,3 +309,19 @@
      (sb-sys:deadline-timeout ()
        (finish-408-request-timeout ,req ,seconds))))
 (export 'with-request-timeout)
+
+(defmacro with-json-body ((req max-len obj) &body body)
+  (let ((len '#:len))
+  `(with-required-content-length (,len ,max-len ,req)
+     (if (zerop ,len)
+        (finish-400-bad-request ,req "Empty request body") 
+        (let ((,obj
+               (handler-case
+                   (json-parse (http-read ,len (req-stream ,req)))
+                 (error (e)
+                   ;; If we want to be more specific:
+                   ;; (format t "~s ~a~%" (type-of e) e)
+                   (finish-400-bad-request ,req "Failed to parse JSON")
+                   e))))
+          ,@body)))))
+(export 'with-json-body)

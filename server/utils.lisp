@@ -8,7 +8,6 @@
                string->keyword when-let if-let -> ->!
                string-split string-join string-ends-with-p
                string-contains-at-p string-concat
-               read-string
                read-file write-str write-ch finish-stream
                sha256-hex
                parse-groups
@@ -118,10 +117,6 @@
   (with-output-to-string (s)
     (dolist (str strings)
       (write-string str s))))
-
-(defun read-string (s)
-  (with-input-from-string (in s)
-    (read in)))
 
 (defun read-file (pathname &key (external-format :utf-8))
   (with-open-file (in pathname
@@ -256,3 +251,25 @@
           (ironclad:random-data len))
      'string)))
 (export 'random-string-from-alphabet)
+
+(defun decode-utf8 (octets &key (start 0) end)
+  (sb-ext:octets-to-string
+   octets
+   :start start
+   :end end
+   :external-format :utf-8))
+(export 'decode-utf8)
+
+(defun json-parse (str)
+  (let ((yason:*parse-object-as* :alist)
+        (yason:*parse-object-key-fn* #'string->keyword))
+    (yason:parse str)))
+(export 'json-parse)
+
+(defun json-encode (x)
+  (yason:with-output-to-string* ()
+    (let ((yason:*symbol-encoder* #'yason:encode-symbol-as-lowercase)
+          (yason:*symbol-key-encoder* #'yason:encode-symbol-as-lowercase)
+          (yason:*list-encoder* #'yason:encode-alist))
+      (yason:encode x))))
+(export 'json-encode)
