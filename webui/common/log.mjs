@@ -47,7 +47,6 @@ export const addListeners = (onClear) => {
   });
   eqs('.log-root button.clear')().then(b => b.addEventListener('click', e => {
     eqs('#log')().then(el => { el.textContent = ''; });
-    hideLog();
     if (onClear) { setTimeout(onClear, 0); }
   }));
 };
