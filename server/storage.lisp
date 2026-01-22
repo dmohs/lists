@@ -65,6 +65,10 @@
     (list 'x label deleted?)))
 (export 'del)
 
+(defsqlfun rename (sql db label new-label)
+  (list 'r label (sqlite:execute-single db sql new-label label)))
+(export 'rename)
+
 (defsqlfun read-list (sql list-id)
   (if (db-exists list-id)
       (with-open-list-db (db list-id)

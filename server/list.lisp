@@ -40,6 +40,7 @@
              (:u (storage:move-up db label))
              (:d (storage:move-down db label))
              (:x (storage:del db label))
+             (:r (apply #'storage:rename db label args))
              (otherwise (list op-id :e "Invalid operator")))
            results)))
       (nreverse results))))
