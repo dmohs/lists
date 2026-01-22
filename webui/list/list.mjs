@@ -174,7 +174,7 @@ const addItem = inputEl => {
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
     maybeSizeToFit(inputEl);
-    postChanges([['a', label]])
+    enqueuePromise(() => postChanges([['a', label]])
       .then(changes => changes.map(c => {
         if (c[0] === 'a') {
           qsa('.list .list-item').map(el => {
@@ -183,7 +183,7 @@ const addItem = inputEl => {
             }
           });
         }
-      }));
+      })));
   });
 };
 
@@ -192,7 +192,7 @@ const deleteCheckedItems = () => {
         .map(el => el.querySelector('.label').textContent.trim());
   const confirm = () => window.confirm('Delete '+labels.length+' checked items?');
   if (labels.length < 2 || confirm()) {
-    postChanges(labels.map(l => ['x', l]));
+    enqueuePromise(() => postChanges(labels.map(l => ['x', l])));
     u.withFixedScroll('button.delete', () => {
       qsa('.list-item.checked').map(el => { el.remove(); });
     });
@@ -299,10 +299,10 @@ const addRenameListeners = () => {
 const addReorderHandlers = () => {
   const fetchMove = (direction, el) => {
     const label = el.closest('.list-item').querySelector('.label');
-    postChanges([[direction, label.textContent]])
+    enqueuePromise(() => postChanges([[direction, label.textContent]])
       .then(changes => changes.map(([_, label, order]) => {
         eqs('.order')(el.closest('.list-item')).then(setOrder(order));
-      }));
+      })));
   };
 
   eqs('#list')().then(l => l.addEventListener('click', e => {
@@ -356,19 +356,40 @@ const addEditItemsHandlers = () => {
     qs('.list').then(u.addClass('editing-items'));
   });
   qs('button.done-editing-items').then(u.addListener('click', (btn, e) => {
+    const changes = [];
+    qsa('.list-item.deleted').map(li => {
+      eqs('.label')(li).then(label => changes.push(['x', label.textContent]));
+    });
+    qsa('.list-item.editing').map(li => {
+      eqs('.label')(li).then(label => eqs('textarea')(li).then(ta => {
+        changes.push(['r', label.textContent, ta.value]);
+        label.textContent = ta.value;
+      }));
+    });
     editItemsBtn.disabled = false;
     qs('.list').then(u.remClass('editing-items'));
+    qsa('.list .list-item.editing').map(u.remClass('editing'));
     qsa('.list-item.deleted').map(li => li.remove());
+    u.delay(0).then(() => enqueuePromise(() => postChanges(changes)));
   }));
   qs('button.cancel-editing-items').then(u.addListener('click', (btn, e) => {
     editItemsBtn.disabled = false;
     qs('.list').then(u.remClass('editing-items'));
-    qsa('.list-item.deleted').map(li => li.classList.remove('deleted'));
+    qsa('.list-item.deleted').map(u.remClass('deleted'));
+    qsa('.list-item.editing').map(u.remClass('editing'));
   }));
   qs('.list').then(u.addListener('click', (list, e) => {
     if (!list.classList.contains('editing-items')) { return; }
     if (e.target.matches('.label')) {
-      log('Item editing not yet supported.');
+      u.closest('.list-item')(e.target).then(u.addClass('editing'))
+        .then(eqs('textarea.label-editor')).then(ta => {
+          ta.value = e.target.textContent;
+          u.delay(0).then(() => {
+            maybeSizeToFit(ta);
+            ta.select();
+          });
+        });
+      e.target.closest('.list-item').classList.add('editing');
     } else if (e.target.closest('button.delete-item')) {
       e.target.closest('.list-item').classList.add('deleted');
     }
@@ -452,11 +473,16 @@ const main = () => {
 
   if (!CSS.supports('field-sizing', 'content')) {
     qs('body').then(u.addClass('no-field-sizing'));
-    qs('.add-root textarea').then(ta => {
-      ta.addEventListener("input", e => {
-        maybeSizeToFit(ta);
-      });
-    });
+    qs('body').then(u.addListener('input', (body, e) => {
+      if (e.target.matches('textarea.size-to-fit')) {
+        maybeSizeToFit(e.target);
+      }
+    }));
+//     qsa('.add-root textarea.size-to-fit').map(ta => {
+//       ta.addEventListener("input", e => {
+//         maybeSizeToFit(ta);
+//       });
+//     });
   }
 };
 

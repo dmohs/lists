@@ -20,6 +20,15 @@
   display: none;
 }
 
+textarea.size-to-fit {
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+body.no-field-sizing textarea.size-to-fit {
+  width: 100%;
+}
+
 .list {
   margin: 0.3rem;
 }
@@ -94,13 +103,7 @@
 }
 .add-root textarea {
   padding: 0.1rem;
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
   min-width: 50%;
-}
-body.no-field-sizing textarea {
-  width: 100%;
 }
 .add-root:not(.active) textarea {
   display: none;
@@ -160,7 +163,19 @@ body:has(.list-body.reordering) .ctr.reorder-done {
 
 */
 
+textarea.label-editor {
+  margin: 0;
+  margin-left: 0.4rem;
+  margin-top: -2px;
+  padding: 0;
+}
 body:not(:has(.list.editing-items)) .list-item .ctr.delete-item {
+  display: none;
+}
+.list-item:not(.editing) textarea.label-editor {
+  display: none;
+}
+.list-item.editing .label {
   display: none;
 }
 body:has(.list.editing-items) .list-item .label {

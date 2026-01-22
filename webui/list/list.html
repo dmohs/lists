@@ -38,19 +38,20 @@
               <button class="move-up">⬆</button> <button class="move-down">⬇</button>
             </span>
             <span class="ctr delete-item">
-              <button class="delete-item">
+              <button class="delete-item" tabindex="-1">
                 <svg><use href="#icon-trash"></use></svg>
               </button>
             </span>
             <span class="status"><span class="check">×</span></span>
             <span class="order"></span>
             <span class="label">Label</span>
+            <textarea class="size-to-fit label-editor" rows="1"></textarea>
           </div>
         </template>
       </div>
       <div class="add-root">
         <button class="btn add">Add Item</button>
-        <textarea autocapitalize="on" rows="1"></textarea>
+        <textarea class="size-to-fit" autocapitalize="on" rows="1"></textarea>
         <div class="help">Backslash '\' before a newline inserts a new line.</div>
       </div>
     </div> <!-- div.list-body -->
