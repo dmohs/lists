@@ -90,13 +90,6 @@ const postChanges = changes => fetchApi('/changes', {
 //
 //
 
-const maybeSizeToFit = el => {
-  if (!CSS.supports('field-sizing', 'content')) {
-    el.style.height = '';
-    el.style.height = (el.scrollHeight + 4) + 'px';
-  }
-};
-
 const getOrder = orderEl => parseInt(orderEl.dataset.value);
 const setOrder = order => orderEl => {
   orderEl.textContent = order.toLocaleString();
@@ -166,14 +159,12 @@ const addItem = inputEl => {
   inputEl.value = '';
   if (label === '') {
     qs('.add-root').then(el => el.classList.remove('active'));
-    maybeSizeToFit(inputEl);
     return;
   }
   u.withFixedScroll('.add-root', () => {
     qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
     inputEl.value = '';
-    maybeSizeToFit(inputEl);
     enqueuePromise(() => postChanges([['a', label]])
       .then(changes => changes.map(c => {
         if (c[0] === 'a') {
@@ -212,10 +203,20 @@ const setPageTitle = n => {
   return n;
 };
 
+const sizeToFit = sizeToFitRoot =>
+      eqs('.mirror')(sizeToFitRoot).then(mirror =>
+        eqs('textarea')(sizeToFitRoot).then(ta => {
+          mirror.textContent = ta.value;
+          const rect = mirror.getBoundingClientRect();
+          ta.style.setProperty('--mirror-width', Math.ceil(rect.width) + 'px');
+          ta.style.setProperty('--mirror-height', Math.ceil(rect.height) + 'px');
+        }));
+
 const addAddItemListeners = () => {
   qs('.btn.add').then(el => {
     el.addEventListener('click', e => {
       el.closest('.add-root').classList.add('active');
+      sizeToFit(el.closest('.add-root').querySelector('.size-to-fit'));
       el.closest('.add-root').querySelector('textarea').select();
     });
   });
@@ -226,9 +227,11 @@ const addAddItemListeners = () => {
         if (e.target.value.endsWith('\\')) {
           e.target.value = e.target.value.slice(0, -1);
           // Event propagation should now add the newline.
+          u.delay(0).then(() => sizeToFit(e.target.parentElement));
         } else {
           e.preventDefault();
           addItem(e.target);
+          sizeToFit(e.target.parentElement);
         }
       } else if (e.keyCode === 27) { // Escape
         e.target.value = '';
@@ -385,7 +388,6 @@ const addEditItemsHandlers = () => {
         .then(eqs('textarea.label-editor')).then(ta => {
           ta.value = e.target.textContent;
           u.delay(0).then(() => {
-            maybeSizeToFit(ta);
             ta.select();
           });
         });
@@ -471,18 +473,23 @@ const main = () => {
   // eh.testErrorHandling();
 
 
+  window.addEventListener('keydown', e => {
+    if (e.ctrlKey && e.keyCode === 67) {
+      qs('.mirror').then(el => {
+        console.log({
+          scrollHeight: el.scrollHeight,
+          scrollWidth: el.scrollWidth
+        });
+      });
+    }
+  });
   if (!CSS.supports('field-sizing', 'content')) {
     qs('body').then(u.addClass('no-field-sizing'));
     qs('body').then(u.addListener('input', (body, e) => {
-      if (e.target.matches('textarea.size-to-fit')) {
-        maybeSizeToFit(e.target);
+      if (e.target.matches('.size-to-fit textarea')) {
+        sizeToFit(e.target.parentElement);
       }
     }));
-//     qsa('.add-root textarea.size-to-fit').map(ta => {
-//       ta.addEventListener("input", e => {
-//         maybeSizeToFit(ta);
-//       });
-//     });
   }
 };
 

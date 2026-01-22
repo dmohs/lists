@@ -12,21 +12,8 @@
   text-decoration: none;
 }
 
-#title-bar h1 {
-  display: inline;
-  font-size: inherit;
-}
 #title-bar h1.hidden {
   display: none;
-}
-
-textarea.size-to-fit {
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
-}
-body.no-field-sizing textarea.size-to-fit {
-  width: 100%;
 }
 
 .list {
@@ -101,9 +88,39 @@ body.no-field-sizing textarea.size-to-fit {
 .add-root.active button {
   display: none;
 }
-.add-root textarea {
+.size-to-fit {
+  position: relative;
+}
+.size-to-fit textarea {
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+.size-to-fit .mirror {
+  position: absolute;
+  white-space: pre-wrap;
+  visibility: hidden;
+}
+.size-to-fit .mirror::after {
+  /* Insert a zero-width space to prevent the collapse of a trailing newline */
+  content: "\200B";
+}
+.add-root .size-to-fit > * {
   padding: 0.1rem;
-  min-width: 50%;
+}
+.add-root textarea {
+  --min-width: 80%;
+  --mirror-width: 0;
+  min-width: var(--min-width);
+  width: clamp(var(--min-width), var(--mirror-width), 100%);
+  --min-height: 1.8rem;
+  --mirror-height: 0;
+  min-height: var(--min-height);
+  height: max(var(--min-height), var(--mirror-height));
+}
+.add-root .mirror {
+  outline: 1px dashed red;
+  border: 2px solid transparent;
 }
 .add-root:not(.active) textarea {
   display: none;
