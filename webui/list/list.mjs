@@ -254,59 +254,51 @@ const addAddItemListeners = () => {
       })));
 };
 
-const postName = name => 
-      fetchApi('/config', {
-        headers: {pow},
-        method: 'POST',
-        body: JSON.stringify({name})
-      }).then(c.lsGetConfig(listId))
-      .then(config => ({...config, name}))
-      .then(c.lsPutConfig(listId));
+const postName = name => enqueuePromise(() =>
+  fetchApi('/config', {
+    headers: {pow},
+    method: 'POST',
+    body: JSON.stringify({name})
+  }).then(c.lsGetConfig(listId))
+    .then(config => ({...config, name}))
+    .then(c.lsPutConfig(listId)));
 
 const addRenameListeners = () => {
   eqs('#title-bar')().then(tb => {
-    const postNameAndExitRename = name => {
+    const postNameAndExitRename = input => {
+      const name = input.value.trim();
       postName(name);
-      eqs('h1')(tb).then(h1 => {
-        h1.textContent = name;
-        h1.classList.remove('hidden');
-        eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
-      });
+      u.closest('.ctr.list-title')
+        .then(u.remClass('renaming'))
+        .then(eqs('h1')).then(h1 => h1.textContent = name);
     };
 
     eqs('h1')(tb).then(el => el.addEventListener('click', e => {
-      eqs('.btn.rename')(tb).then(btn => {
-        btn.classList.remove('hidden');
-        setTimeout(() => { btn.classList.add('hidden'); }, 3_000);
+      eqs('button.rename')(tb).then(btn => {
+        btn.classList.add('show');
+        u.delay(3_000).then(() => btn.classList.remove('show'));
       });
     }));
 
-    eqs('.btn.rename')(tb).then(btn => btn.addEventListener('click', e => {
-      btn.classList.add('hidden');
-      eqs('.rename-ctr input')(tb).then(input => eqs('h1')(tb).then(h1 => {
+    eqs('button.rename')(tb).then(u.addListener('click', (btn, e) => {
+      btn.classList.remove('show');
+      eqs('.ctr.list-title')(tb).then(u.addClass('renaming'));
+      eqs('.ctr.rename input')(tb).then(input => eqs('h1')(tb).then(h1 => {
         input.value = h1.textContent;
         input.select();
-        h1.classList.add('hidden');
       }));
-      eqs('.rename-ctr')(tb).then(ctr => {
-        ctr.classList.remove('hidden');
-      });
     }));
 
-    eqs('.rename-ctr button.cancel')(tb).then(b => b.addEventListener('click', e => {
-      eqs('.rename-ctr')(tb).then(ctr => ctr.classList.add('hidden'));
-      eqs('h1')(tb).then(h1 => h1.classList.remove('hidden'));
-    }));
+    eqs('.ctr.rename button.cancel')(tb).then(u.addListener('click', (btn, e) =>
+      u.closest('.list-title')(btn).then(u.remClass('renaming'))));
 
-    eqs('.rename-ctr button.save')(tb).then(b => b.addEventListener('click', e => {
-      eqs('.rename-ctr input')(tb).then(input => {
-        postNameAndExitRename(input.value.trim());
-      });
-    }));
+    eqs('.ctr.rename button.save')(tb).then(u.addListener('click', (btn, e) =>
+      u.closest('.ctr.rename')(btn).then(eqs('input')).then(input =>
+        postNameAndExitRename(input))));
 
-    eqs('.rename-ctr input')(tb).then(input => input.addEventListener('keydown', e => {
+    eqs('.ctr.rename input')(tb).then(u.addListener('keydown', (input, e) => {
       if (e.keyCode === 13) {
-        postNameAndExitRename(input.value.trim());
+        postNameAndExitRename(input);
       }
     }));
   });

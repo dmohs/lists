@@ -101,13 +101,16 @@
       <button class="clear">Clear Log</button>
     </div>
     <div id="title-bar"> <!-- Low in the DOM so it is on top without z-index. -->
-      <a href="/">&lt;-lists</a> / <h1 id="list-title"></h1>
-      <span class="rename-ctr hidden">
-        <input type="text">
-        <button class="save">Save</button>
-        <button class="cancel">Cancel</button>
-      </span>
-      <button class="btn rename hidden">Rename</button>
+      <a href="/">&lt;-lists</a> /
+      <div class="ctr list-title">
+        <h1 id="list-title"></h1>
+        <div class="ctr rename">
+          <input type="text">
+          <button class="save">Save</button>
+          <button class="cancel">Cancel</button>
+        </div>
+        <button class="rename">Rename</button>
+      </div>
       <div id="status"></div>
     </div>
     <script src="/static/list/list.mjs" type="module"></script>

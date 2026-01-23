@@ -9,19 +9,41 @@ body {
   padding: var(--margin);
 }
 
-#rename-button {
-  margin-left: 0.5rem;
-  font-size: xx-small;
-}
-
 #title-bar a {
   text-decoration: none;
   display: inline-block;
-  padding: 2px 0;
+  padding: 4px 0.1rem 4px var(--margin);
 }
-
-#title-bar h1.hidden {
+#title-bar .ctr.list-title {
+  flex: 1 1 auto;
+  padding: 0 2rem 0 0.1rem;
+  display: flex;
+}
+.ctr.list-title.renaming h1 {
   display: none;
+}
+.ctr.list-title button.rename {
+  margin: -2px 0 -2px 0.5rem;
+  font-size: xx-small;
+}
+.ctr.list-title button.rename:not(.show) {
+  display: none;
+}
+.ctr.list-title.renaming button.rename {
+  display: none;
+}
+#title-bar .ctr.list-title .ctr.rename {
+  flex: 1 1 auto;
+  display: flex;
+}
+#title-bar .ctr.list-title:not(.renaming) .ctr.rename {
+  display: none;
+}
+#title-bar .ctr.list-title .ctr.rename input {
+  flex: 1 1 auto;
+}
+#title-bar .ctr.list-title .ctr.rename button {
+  margin-left: 0.2rem;
 }
 
 /*
