@@ -53,7 +53,7 @@
                       changes))
           (let ((results (apply-changes list-id changes)))
             (finish-http-stream req
-                                :status #'respond-201-created
+                                :status #'respond-200-ok
                                 :body (apply #'vector results)
                                 :encode :json))
           (finish-400-bad-request req "JSON has an incorrect shape")))))
