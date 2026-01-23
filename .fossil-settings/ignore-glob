@@ -2,7 +2,6 @@
 android/.gradle/*
 android/app/build/*
 android/build/*
-android/gradle-9.2.1/*
-android/gradle-9.2.1-bin.zip
+android/gradle-9.*/*
 server/.challenge-secret.txt
 server/data/*
