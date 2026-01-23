@@ -16,6 +16,8 @@ body {
 
 #title-bar a {
   text-decoration: none;
+  display: inline-block;
+  padding: 2px 0;
 }
 
 #title-bar h1.hidden {

@@ -10,13 +10,14 @@
 }
 
 #title-bar h1 {
-  display: inline;
+  display: inline-block;
+  padding: 2px 0;
   font-size: inherit;
 }
 
 #status {
   position: absolute;
-  top: 2px;
+  top: 4px;
   right: 0.5rem;
   height: 0.5rem;
   width: 0.5rem;

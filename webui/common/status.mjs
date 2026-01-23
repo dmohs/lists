@@ -2,6 +2,8 @@ import {log} from '../common/log.mjs';
 import {isString, eqs, qid, qs, qsa} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
+const statusTicIntervalMs = 40;
+
 const resetStatus = () => qs('#status').then(el => {
   el.classList.remove('white');
   el.classList.remove('red');
@@ -96,7 +98,7 @@ const ticStatus = () => {
   }
 };
 
-export const startStatusTics = () => { setInterval(ticStatus, 50); };
+export const startStatusTics = () => { setInterval(ticStatus, statusTicIntervalMs); };
 
 export const catchResponse = r => {
   pushStatusFailure(r.status+' from '+r.url);
