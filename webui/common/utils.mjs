@@ -6,7 +6,13 @@ export const delay = ms =>
     new Promise((res, rej) => ms === null ? res() : setTimeout(res, ms));
 
 export const rejectBadResponse = r => new Promise((res, rej) => {
-  if (r.ok) { res(r); } else { rej(r); }
+  if (r.ok) { res(r); }
+  else {
+    r.text().then(body => {
+      r.bodyText = body;
+      rej(r);
+    });
+  }
 });
 
 export const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});

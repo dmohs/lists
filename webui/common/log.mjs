@@ -9,7 +9,8 @@ export const log = (msg) => {
       s = JSON.stringify({type: 'Error', name: msg.name, message: msg.message});
     } else if (msg instanceof Response) {
       s = JSON.stringify({
-        ok: msg.ok, status: msg.status, statusText: msg.statusText
+        ok: msg.ok, status: msg.status, statusText: msg.statusText,
+        ...(msg.ok ? {} : {body: msg.bodyText})
       });
     } else if (msg instanceof Event) {
       s = JSON.stringify({type: msg.type});
