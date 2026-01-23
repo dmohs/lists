@@ -215,6 +215,13 @@ const sizeToFit = sizeToFitRoot =>
 const addAddItemListeners = () => {
   qs('.btn.add').then(el => {
     el.addEventListener('click', e => {
+      // Scroll this too the middle first to prevent a snap when the keyboard opens
+      // on a phone.
+      if (u.isPointerCoarse()) {
+        if (el.getBoundingClientRect().top > (window.innerHeight / 2)) {
+          el.scrollIntoView({block: 'center', behavior: 'smooth'});
+        }
+      }
       el.closest('.add-root').classList.add('active');
       sizeToFit(el.closest('.add-root').querySelector('.size-to-fit'));
       el.closest('.add-root').querySelector('textarea').select();

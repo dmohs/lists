@@ -1,3 +1,9 @@
+body {
+  /* Allow scrolling "Add Item" input into center of screen
+   before the keyboard shows on mobile. */
+  padding-bottom: 50vh;
+}
+
 #not-found {
   margin-top: 1rem;
   padding: var(--margin);
