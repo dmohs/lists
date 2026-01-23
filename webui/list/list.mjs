@@ -212,6 +212,20 @@ const sizeToFit = sizeToFitRoot =>
           ta.style.setProperty('--mirror-height', Math.ceil(rect.height) + 'px');
         }));
 
+const withNewlinesAndEscapes = (e, onEnter, onEscape) => {
+  if (e.keyCode === 13) { // Enter
+    if (e.target.value.endsWith('\\')) {
+      e.target.value = e.target.value.slice(0, -1);
+      // Event propagation should now add the newline.
+      u.delay(0).then(() => sizeToFit(e.target.parentElement));
+    } else {
+      onEnter(e);
+    }
+  } else if (e.keyCode === 27) { // Escape
+    onEscape(e);
+  }
+};
+
 const addAddItemListeners = () => {
   qs('.btn.add').then(el => {
     el.addEventListener('click', e => {
@@ -227,25 +241,17 @@ const addAddItemListeners = () => {
       el.closest('.add-root').querySelector('textarea').select();
     });
   });
-  qs('.add-root textarea').then(el => {
+  qs('.add-root textarea').then(ta =>
     // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
-    el.addEventListener('keydown', e => {
-      if (e.keyCode === 13) { // Enter
-        if (e.target.value.endsWith('\\')) {
-          e.target.value = e.target.value.slice(0, -1);
-          // Event propagation should now add the newline.
-          u.delay(0).then(() => sizeToFit(e.target.parentElement));
-        } else {
-          e.preventDefault();
-          addItem(e.target);
-          sizeToFit(e.target.parentElement);
-        }
-      } else if (e.keyCode === 27) { // Escape
-        e.target.value = '';
+    ta.addEventListener('keydown', e =>
+      withNewlinesAndEscapes(e, enterKeyEvent => {
+        enterKeyEvent.preventDefault();
+        addItem(ta);
+        sizeToFit(ta.parentElement);
+      }, escapeKeyEvent => {
+        ta.value = '';
         qs('.add-root').then(el => el.classList.remove('active'));
-      }
-    });
-  });
+      })));
 };
 
 const postName = name => 
@@ -402,6 +408,15 @@ const addEditItemsHandlers = () => {
       e.target.closest('.list-item').classList.add('editing');
     } else if (e.target.closest('button.delete-item')) {
       e.target.closest('.list-item').classList.add('deleted');
+    }
+  }));
+  qs('.list').then(u.addListener('keydown', (list, e) => {
+    if (e.target.matches('textarea.label-editor')) {
+      withNewlinesAndEscapes(e, onEnterKeyEvent => {
+        e.target.blur();
+      }, onEscapeKeyEvent => {
+        u.closest('.list-item')(e.target).then(u.remClass('editing'));
+      });
     }
   }));
 };

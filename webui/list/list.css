@@ -113,7 +113,6 @@ body {
 .add-root textarea {
   --min-width: 80%;
   --mirror-width: 0;
-  min-width: var(--min-width);
   width: clamp(var(--min-width), var(--mirror-width), 100%);
   --min-height: 1.8rem;
   --mirror-height: 0;
@@ -190,12 +189,10 @@ body:has(.list-body.reordering) .ctr.reorder-done {
   flex: 1 1 auto;
 }
 textarea.label-editor {
-  margin: 0;
-  margin-top: -2px;
+  margin: -2px 0;
   padding: 0;
   --min-width: 1rem;
   --mirror-width: 0;
-  min-width: var(--min-width);
   width: clamp(var(--min-width), var(--mirror-width), 100%);
   --min-height: 1.5rem;
   --mirror-height: 0;
