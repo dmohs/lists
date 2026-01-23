@@ -394,6 +394,7 @@ const addEditItemsHandlers = () => {
       u.closest('.list-item')(e.target).then(u.addClass('editing'))
         .then(eqs('textarea.label-editor')).then(ta => {
           ta.value = e.target.textContent;
+          sizeToFit(ta.parentElement);
           u.delay(0).then(() => {
             ta.select();
           });

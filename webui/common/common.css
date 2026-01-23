@@ -98,3 +98,32 @@
   bottom: 0;
   transform: translateY(50%);
 }
+
+/*
+
+** Size-to-fit textareas **
+
+ */
+
+.size-to-fit {
+  position: relative;
+}
+.size-to-fit textarea {
+  resize: none;
+  overflow: hidden;
+  field-sizing: content;
+}
+.size-to-fit .mirror {
+  position: absolute;
+  white-space: pre-wrap;
+  visibility: hidden;
+}
+.size-to-fit .mirror::after {
+  /* Insert a zero-width space to prevent the collapse of a trailing newline */
+  content: "\200B";
+}
+.mirror {
+  outline: 1px dashed red;
+  /* Default border size to match a textarea */
+  border: 2px solid transparent;
+}

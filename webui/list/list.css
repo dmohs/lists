@@ -22,6 +22,12 @@ body {
   display: none;
 }
 
+/*
+
+** Main list
+
+*/
+
 .list {
   margin: 0.3rem;
 }
@@ -84,6 +90,12 @@ body {
   display: none;
 }
 
+/*
+
+** Adding an item to the list **
+
+ */
+
 .add-root {
   margin-left: 2rem;
 }
@@ -94,23 +106,7 @@ body {
 .add-root.active button {
   display: none;
 }
-.size-to-fit {
-  position: relative;
-}
-.size-to-fit textarea {
-  resize: none;
-  overflow: hidden;
-  field-sizing: content;
-}
-.size-to-fit .mirror {
-  position: absolute;
-  white-space: pre-wrap;
-  visibility: hidden;
-}
-.size-to-fit .mirror::after {
-  /* Insert a zero-width space to prevent the collapse of a trailing newline */
-  content: "\200B";
-}
+
 .add-root .size-to-fit > * {
   padding: 0.1rem;
 }
@@ -124,10 +120,6 @@ body {
   min-height: var(--min-height);
   height: max(var(--min-height), var(--mirror-height));
 }
-.add-root .mirror {
-  outline: 1px dashed red;
-  border: 2px solid transparent;
-}
 .add-root:not(.active) textarea {
   display: none;
 }
@@ -138,6 +130,12 @@ body {
 .add-root:not(.active) .help {
   display: none;
 }
+
+/*
+
+** Deleting checked items **
+
+*/
 
 button.delete svg {
   height: 1.5rem;
@@ -186,11 +184,23 @@ body:has(.list-body.reordering) .ctr.reorder-done {
 
 */
 
+
+.ctr.label-editor {
+  margin-left: 0.4rem;
+  flex: 1 1 auto;
+}
 textarea.label-editor {
   margin: 0;
-  margin-left: 0.4rem;
   margin-top: -2px;
   padding: 0;
+  --min-width: 1rem;
+  --mirror-width: 0;
+  min-width: var(--min-width);
+  width: clamp(var(--min-width), var(--mirror-width), 100%);
+  --min-height: 1.5rem;
+  --mirror-height: 0;
+  min-height: var(--min-height);
+  height: max(var(--min-height), var(--mirror-height));
 }
 body:not(:has(.list.editing-items)) .list-item .ctr.delete-item {
   display: none;
