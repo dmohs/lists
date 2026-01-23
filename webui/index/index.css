@@ -2,6 +2,9 @@
   display: inline-block;
   padding: var(--margin);
 }
+.ctr {
+  margin-top: 1rem;
+}
 #create-container {
   margin-top: 1rem;
 }

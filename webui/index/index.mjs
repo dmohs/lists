@@ -53,6 +53,16 @@ const setListNames = configsById =>
       }));
 */
 
+const configureOpenList = () => {
+  qs('.ctr.open button').then(u.addListener('click', (btn, e) => {
+    u.closest('.ctr.open')(btn).then(eqs('input')).then(input => {
+      const listIdDigits = input.value.trim().replace(/[^\d]/, '');
+      const listId = [0,1,2,3,4].map(i => listIdDigits.slice(i*4,i*4+4)).join('-');
+      window.location.href = '/lists/'+listId;
+    });
+  }));
+};
+
 const addCreateListener = () => {
   qs('button.create').then(el => { el.addEventListener('click', e => {
     fetch('/api/random-list-id')
@@ -114,6 +124,7 @@ const main = () => {
   });
   s.startStatusTics();
   loadLists();
+  configureOpenList();
   addCreateListener();
   configureAdvancedPanel();
 
