@@ -111,7 +111,8 @@
 .size-to-fit textarea {
   resize: none;
   overflow: hidden;
-  field-sizing: content;
+  /* Replace mirror technique with this when supported on Mozilla */
+  /* field-sizing: content; */
 }
 .size-to-fit .mirror {
   position: absolute;
