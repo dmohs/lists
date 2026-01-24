@@ -3,7 +3,8 @@
   top: 0;
   left: 0;
   width: 100%;
-  background: var(--bgcolor);
+  /* Transparency in the bg makes it obvious when the list is scrolled. */
+  background: rgba(34, 34, 34, 0.6);
   font-size: x-small;
   border-bottom: 1px solid #555;
   display: flex;

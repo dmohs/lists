@@ -4,8 +4,10 @@ import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
-import {isString, qid, qs, qsa, eqs, eqsa, closest} from '../common/utils.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, addListener, closest}
+from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
+import * as verhoeff from '../common/verhoeff.mjs';
 
 const loadLists = () => {
   qs('#lists-container ul').then(ctr => {
@@ -53,14 +55,56 @@ const setListNames = configsById =>
       }));
 */
 
+const digitsOnly = s => s.replace(/\D/g, '');
+
+const isValidListId = candidate => {
+  const digits = digitsOnly(candidate.trim());
+  if (digits.length < 20) { return [false, 'short']; }
+  if (digits.length > 20) { return [false, 'long']; }
+  if (!verhoeff.verhoeffValidate(digits)) {
+    const checkDigit = verhoeff.verhoeffDigit(digits.slice(0, -1));
+    return [false, 'verhoeff', checkDigit];
+  }
+  return [true];
+};
+
+const formatListId = str =>
+      digitsOnly(str.trim()).split('').partition(4).map(x => x.join('')).join('-');
+
+const openListOrError = input => {
+  const [isValid, reason, vcd] = isValidListId(input.value);
+  if (!isValid) {
+    return;
+  }
+  const formatted = formatListId(input.value);
+  window.location.href = '/lists/'+formatted;
+};
+
 const configureOpenList = () => {
-  qs('.ctr.open button').then(u.addListener('click', (btn, e) => {
-    u.closest('.ctr.open')(btn).then(eqs('input')).then(input => {
-      const listIdDigits = input.value.trim().replace(/[^\d]/, '');
-      const listId = [0,1,2,3,4].map(i => listIdDigits.slice(i*4,i*4+4)).join('-');
-      window.location.href = '/lists/'+listId;
-    });
+  qs('.ctr.open .input button').then(addListener('click', (btn, e) => {
+    closest('.input')(btn).then(eqs('input')).then(openListOrError);
   }));
+  qs('.ctr.open .input input').then(addListener('keydown', (input, e) => {
+    if (e.keyCode === 13) { // Enter
+      openListOrError(input);
+    }
+  }));
+  qs('.ctr.open').then(ctr => eqs('.help')(ctr).then(oh =>
+    eqs('.formatted-input')(oh).then(fi =>
+      eqs('.check-digit-message')(oh).then(cdm =>
+        eqs('.input input')(ctr).then(input => {
+          const updateFormattedInput = () => {
+            fi.textContent = formatListId(input.value);
+            const [isValid, reason, vcd] = isValidListId(input.value);
+            if (reason === 'verhoeff') {
+              cdm.textContent = 'The last digit should be a '+vcd+'.';
+            }
+            u.setClassEnabled('valid', isValid)(fi);
+            u.setClassEnabled('hide', reason !== 'verhoeff')(cdm);
+          };
+          input.addEventListener('input', e => updateFormattedInput());
+          updateFormattedInput();
+        })))));
 };
 
 const addCreateListener = () => {

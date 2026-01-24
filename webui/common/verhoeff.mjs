@@ -25,13 +25,13 @@ const p = [
   [4,2,8,6,5,7,3,9,0,1],
   [2,7,9,3,8,0,6,4,1,5],
   [7,0,4,6,9,1,3,2,5,8]
-];100
+];
 
 // inverse table inv
 const inv = [0,4,3,2,1,5,6,7,8,9];
 
 // generate a Verhoeff check digit for a numeric string
-function verhoeffDigit(num) {
+export function verhoeffDigit(num) {
   let c = 0;
   const digits = num.replace(/\D/g, '').split('').reverse().map(Number);
 
@@ -42,7 +42,7 @@ function verhoeffDigit(num) {
 }
 
 // validate a numeric string including its Verhoeff check digit
-function verhoeffValidate(num) {
+export function verhoeffValidate(num) {
   let c = 0;
   const digits = num.replace(/\D/g, '').split('').reverse().map(Number);
 
@@ -51,11 +51,3 @@ function verhoeffValidate(num) {
   }
   return c === 0;
 }
-
-// example
-const base = "48219073664015827394";
-const check = verhoeffDigit(base);
-const full = base + check;
-
-console.log(full);                 // full number with check digit
-console.log(verhoeffValidate(full)); // true

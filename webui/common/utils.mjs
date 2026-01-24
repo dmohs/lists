@@ -2,6 +2,24 @@ export const isString = s => {
   return (typeof s === 'string' || s instanceof String);
 };
 
+Array.prototype.rev = function() { const xs = [...this].reverse(); return xs; };
+Array.prototype.interpose = function(sep) {
+  if (this.length === 0) { return this; }
+  return this.reduce((acc, x) => [...acc, sep, x], []).slice(1);
+};
+Array.prototype.partition = function(n) {
+  return this.reduce(
+    (acc, x, i) => i % n === 0 ? [[x], ...acc] : [[...acc[0], x], ...acc.slice(1)],
+    []
+  ).rev();
+};
+export const cmp = (a, b) => a < b ? -1 : a === b ? 0 : 1;
+Array.prototype.sort_ = function(f) {
+  const x = [...this];
+  x.sort(f);
+  return x;
+};
+
 export const delay = ms =>
     new Promise((res, rej) => ms === null ? res() : setTimeout(res, ms));
 
