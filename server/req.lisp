@@ -1,7 +1,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package :lists.req)
     (defpackage :lists.req
-      (:use :cl)
+      (:use :cl :lists.options)
       (:export make-req
                req-id req-method req-path req-headers req-stream
                req-http-version))))
@@ -16,9 +16,10 @@
   http-version)
 
 (defun req-log (req &rest format-args)
-  (format t "~a: " (req-id req))
-  (apply #'format t format-args)
-  (format t "~%"))
+  (when *log-requests*
+    (format t "~a: " (req-id req))
+    (apply #'format t format-args)
+    (format t "~%")))
 (export 'req-log)
 
 (defun req-content-length (req)

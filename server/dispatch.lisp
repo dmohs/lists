@@ -2,7 +2,8 @@
   (unless (find-package :lists.dispatch)
     (defpackage :lists.dispatch
       (:use :cl :sb-bsd-sockets
-            :lists.challenge :lists.http :lists.list :lists.req :lists.utils)
+            :lists.challenge :lists.http :lists.list :lists.options :lists.req
+            :lists.utils)
       (:local-nicknames (:verhoeff :lists.verhoeff)))))
 (in-package :lists.dispatch)
 
@@ -138,7 +139,8 @@
                               :method method :path path :http-version version
                               :headers (read-headers stream)
                               :stream stream)))
-          (format t "~a: ~a ~a~%" req-id method path)
+          (when *log-requests*
+            (format t "~a: ~a ~a~%" req-id method path))
           ;; (req-log req "headers: ~a" (req-headers req))
           (dispatch req)))
     (format t "~a: Empty request.~%" req-id)))

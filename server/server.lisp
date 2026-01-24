@@ -1,7 +1,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package :lists.server)
     (defpackage :lists.server
-      (:use :cl :sb-bsd-sockets :lists.utils))))
+      (:use :cl :sb-bsd-sockets :lists.options :lists.utils))))
 (in-package :lists.server)
 (require :sb-concurrency)
 
@@ -75,14 +75,16 @@
               (handler-bind
                   ((serious-condition
                     (lambda (e)
-                      (format t "~a: ERROR>>>>>~%" req-id)
-                      (princ e)
-                      (terpri *standard-output*)
-                      (sb-debug:print-backtrace :stream *standard-output*)
-                      (finish-output *standard-output*))))
+                      (when *log-requests*
+                        (format t "~a: ERROR>>>>>~%" req-id)
+                        (princ e)
+                        (terpri *standard-output*)
+                        (sb-debug:print-backtrace :stream *standard-output*)
+                        (finish-output *standard-output*)))))
                 (lists.dispatch:handle-request req-id stream))
             (serious-condition ()
-              (format t "~a: <<<<<ERROR. See stack trace.~%" req-id)
+              (when *log-requests*
+                (format t "~a: <<<<<ERROR. See stack trace.~%" req-id))
               (lists.http:finish-500-internal-server-error stream)))
        (close stream)))))
 
@@ -234,7 +236,8 @@ Content-Length: 0\r\n\r\n"
                (close csstream)
                (sb-bsd-sockets:socket-close client-sock))
              (progn
-               (format t "~a: ~a~%" req-id (format-ip-addr client-ip))
+               (when *log-requests*
+                 (format t "~a: ~a~%" req-id (format-ip-addr client-ip)))
                (multiple-value-bind (enqueued? reject-reason)
                    (enqueue-client client-ip req-id client-sock csstream)
                  (when (not enqueued?)
