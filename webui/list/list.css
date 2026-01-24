@@ -18,9 +18,15 @@ body:not(:has(.add-root.active)) {
 }
 
 #title-bar a {
+  --vertical-padding: 0.2rem;
   text-decoration: none;
   display: inline-block;
-  padding: 4px 0.1rem 4px var(--margin);
+  padding: var(--vertical-padding) 0.1rem var(--vertical-padding) var(--margin);
+}
+@media (pointer: coarse) {
+  #title-bar a {
+    --vertical-padding: 0.3rem;
+  }
 }
 #title-bar .ctr.list-title {
   flex: 1 1 auto;
