@@ -1,7 +1,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package :lists.server)
     (defpackage :lists.server
-      (:use :cl :sb-bsd-sockets :lists.options :lists.utils)
+      (:use :cl :sb-bsd-sockets :lists.http :lists.options :lists.utils)
       (:local-nicknames (:metrics :lists.metrics)))))
 (in-package :lists.server)
 (require :sb-concurrency)
@@ -197,17 +197,17 @@
 (defun reject-request (stream reason)
   (ecase reason
     (:too-many-requests
-     (write-string
+     (http-write-str
+      stream
       "HTTP/1.1 429 Too Many Requests\r\n\
 Connection: close\r\n\
-Content-Length: 0\r\n\r\n"
-      stream))
+Content-Length: 0\r\n\r\n"))
     (:server-overloaded
-     (write-string
+     (http-write-str
+      stream
       "HTTP/1.1 503 Service Unavailable\r\n\
 Connection: close\r\n\
-Content-Length: 0\r\n\r\n"
-      stream)))
+Content-Length: 0\r\n\r\n")))
   (finish-output stream)
   (ignore-errors (close stream)))
 
