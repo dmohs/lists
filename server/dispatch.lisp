@@ -80,7 +80,7 @@
           ,req
           (format nil "Bad check digit ~a. Expected ~a."
                   (subseq ,list-id (1- len))
-                  (verhoeff:check-digit (subseq ,list-id 0 len)))))))
+                  (verhoeff:check-digit (subseq ,list-id 0 (1- len))))))))
 
 (defun dispatch-api (req path-parts)
   (cond

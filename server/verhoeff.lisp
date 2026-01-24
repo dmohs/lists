@@ -1,6 +1,7 @@
-(defpackage :lists.verhoeff
-  (:use :cl)
-  (:export check-digit valid-p))
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (unless (find-package :lists.verhoeff)
+    (defpackage :lists.verhoeff
+      (:use :cl))))
 (in-package :lists.verhoeff)
 
 ;;; Verhoeff algorithm (base-10)
@@ -52,6 +53,7 @@
   "Return the Verhoeff check digit (0–9) for STRING."
   (aref *verhoeff-inv*
         (%verhoeff-fold (%digits-reversed string) 1)))
+(export 'check-digit)
 
 (defun valid-p (string)
   "Return true if STRING (including check digit) is Verhoeff-valid.
@@ -59,3 +61,4 @@
   (when (> (length string) 0)
     (zerop
      (%verhoeff-fold (%digits-reversed string) 0))))
+(export 'valid-p)
