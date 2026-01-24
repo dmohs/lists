@@ -1,3 +1,6 @@
+pragma journal_mode=WAL;
+pragma synchronous=NORMAL;
+
 create table list (
   label text not null unique
     check (length(label) <= 500),

@@ -2,5 +2,5 @@
 (setf lists.options:*data-dir* "/data")
 (setf lists.options:*sqlite3-cmd* (list "sqlite3"))
 ;; 3 threads per core, 4 cores
-(setf lists.options:*thread-count* 12)
+(setf lists.options:*thread-count* 8)
 (lists.server:start-tcp-server 8080 :proxy-protocol :v2)
