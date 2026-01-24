@@ -13,6 +13,7 @@ public class MainActivity extends Activity {
         WebView webView = new WebView(this);
         webView.setWebViewClient(new WebViewClient());
         webView.getSettings().setJavaScriptEnabled(true);
+        webView.getSettings().setDomStorageEnabled(true);
         webView.loadUrl("https://listful.cc");
         
         setContentView(webView);
