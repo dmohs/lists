@@ -510,7 +510,7 @@ const main = () => {
   // if (CSS.supports('field-sizing', 'content')) {
     // use it
   // }
-  qs('body').then(u.addClass('no-field-sizing'));
+  // qs('body').then(u.addClass('no-field-sizing'));
   qs('body').then(u.addListener('input', (body, e) => {
     if (e.target.matches('.size-to-fit textarea')) {
       sizeToFit(e.target.parentElement);
