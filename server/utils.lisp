@@ -6,7 +6,7 @@
       (:export strf
                rfc3339dt
                string->keyword when-let if-let -> ->!
-               string-split string-join string-ends-with-p
+               string-join string-ends-with-p
                string-contains-at-p string-concat
                read-file write-str write-ch finish-stream
                sha256-hex
@@ -89,6 +89,7 @@
       (when (< start len)
         (emit len))
       (nreverse lines))))
+(export 'string-split)
 
 (defun string-join (strings &optional (separator ""))
   (let ((sep (etypecase separator
@@ -267,7 +268,7 @@
 (export 'json-parse)
 
 (defun json-encode (x)
-  (yason:with-output-to-string* ()
+  (yason:with-output-to-string* (:indent nil)
     (let ((yason:*symbol-encoder* #'yason:encode-symbol-as-lowercase)
           (yason:*symbol-key-encoder* #'yason:encode-symbol-as-lowercase)
           (yason:*list-encoder* #'yason:encode-alist))

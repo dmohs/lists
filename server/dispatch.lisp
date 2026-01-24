@@ -73,6 +73,13 @@
                                   #'digit-char-p))
     (string-join groups "-")))
 
+(defun handle-metrics (req search)
+  (let* ((param (cdr (assoc "secs" search)))
+         (secs (when param (parse-integer param :junk-allowed t))))
+    (finish-200-text
+     req
+     (lists.metrics:format-metrics (or secs 10)))))
+
 (defmacro with-valid-verhoeff ((req list-id) &body body)
   `(if (verhoeff:valid-p ,list-id)
        (progn ,@body)
@@ -83,7 +90,7 @@
                   (subseq ,list-id (1- len))
                   (verhoeff:check-digit (subseq ,list-id 0 (1- len))))))))
 
-(defun dispatch-api (req path-parts)
+(defun dispatch-api (req path-parts search)
   (cond
     ((string= "lists" (car path-parts))
      (let ((list-id (parse-list-id (cadr path-parts))))
@@ -100,6 +107,7 @@
            (finish-404-not-found req))))
     ((string= "random-list-id" (car path-parts))
      (finish-http-stream req :body (random-list-id)))
+    ((string= "metrics" (car path-parts)) (handle-metrics req search))
     (t (finish-404-not-found req))))
 
 (defun dispatch-lists-endpoints (req path-parts)
@@ -118,13 +126,17 @@
            (finish-404-not-found req))))))
     
 (defun dispatch (req)
-  (let* ((parts (string-split
-                 (normalize-path
-                  (decode-url (req-path req))) :split-ch #\/))
+  (let* ((path (normalize-path (decode-url (req-path req))))
+         (path-and-search (string-split path :split-ch #\? :limit 2))
+         (parts (string-split (car path-and-search) :split-ch #\/))
+         (search (mapcar #'(lambda (kv)
+                             (let ((pair (string-split kv :split-ch #\= :limit 2)))
+                               (cons (car pair) (cadr pair))))
+                         (cdr path-and-search)))
          (root (car parts)))
-    ;; (format t "parts: ~s~%" parts)
+    ;; (format t "parts: ~s~%search: ~s~%" parts search)
     (cond
-      ((string= "api" root) (dispatch-api req (cdr parts)))
+      ((string= "api" root) (dispatch-api req (cdr parts) search))
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
       ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))

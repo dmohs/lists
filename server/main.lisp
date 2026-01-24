@@ -1,6 +1,7 @@
 (load "deps.lisp")
 (load "utils.lisp")
 (load "options.lisp")
+(load "metrics.lisp")
 (load "verhoeff.lisp")
 (load "storage.lisp")
 (load "req.lisp")

@@ -1,7 +1,7 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package :lists.http)
     (defpackage :lists.http
-      (:use :cl :lists.req :lists.utils))))
+      (:use :cl :lists.metrics :lists.req :lists.utils))))
 (in-package :lists.http)
 
 (defun http-write-str (stream str)
@@ -31,30 +31,37 @@
 (export 'http-respond)
 
 (defun respond-200-ok (stream)
+  (count! +response-200+)
   (http-respond stream 200 "OK"))
 (export 'respond-200-ok)
 
 (defun respond-201-created (stream)
+  (count! +response-201+)
   (http-respond stream 201 "Created"))
 (export 'respond-201-created)
 
 (defun respond-400-bad-request (stream)
+  (count! +response-400+)
   (http-respond stream 400 "Bad Request"))
 (export 'respond-400-bad-request)
 
 (defun respond-401-unauthorized (stream)
+  (count! +response-401+)
   (http-respond stream 401 "Unauthorized"))
 (export 'respond-401-unauthorized)
 
 (defun respond-404-not-found (stream)
+  (count! +response-404+)
   (http-respond stream 404 "Not Found"))
 (export 'respond-404-not-found)
 
 (defun respond-405-method-not-allowed (stream)
+  (count! +response-405+)
   (http-respond stream 405 "Method Not Allowed"))
 (export 'respond-405-method-not-allowed)
 
 (defun respond-500-internal-server-error (stream)
+  (count! +response-500+)
   (http-respond stream 500 "Internal Server Error"))
 (export 'respond-500-internal-server-error)
 
@@ -161,6 +168,7 @@
 (export 'finish-405-method-not-allowed)
 
 (defun finish-408-request-timeout (req seconds-waited)
+  (count! +response-408+)
   (req-log req "408 Request Timeout")
   (let ((body (format nil "Request timed out after ~a seconds."
                       seconds-waited)))
@@ -175,6 +183,7 @@
 (export 'finish-408-request-timeout)
 
 (defun finish-411-length-required (req)
+  (count! +response-411+)
   (req-log req "411 Length Required")
   (let ((body "Missing or invalid Content-Length header."))
     (->! (req-stream req)
@@ -188,6 +197,7 @@
 (export 'finish-411-length-required)
 
 (defun finish-413-content-too-large (req max-allowed-bytes)
+  (count! +response-413+)
   (req-log req "413 Content Too Large")
   (let ((body (format nil "Request body too large. Maximum size is ~a bytes."
                       max-allowed-bytes)))
@@ -235,7 +245,8 @@
            (maybe-write-body (s)
              (when body
                (http-write-str s body))))
-      (->! (req-stream req) respond-200-ok
+      (->! (req-stream req)
+           finish-status
            maybe-content-type
            maybe-content-length
            h-close

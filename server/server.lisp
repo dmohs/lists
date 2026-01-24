@@ -1,7 +1,8 @@
 (eval-when (:compile-toplevel :load-toplevel :execute)
   (unless (find-package :lists.server)
     (defpackage :lists.server
-      (:use :cl :sb-bsd-sockets :lists.options :lists.utils))))
+      (:use :cl :sb-bsd-sockets :lists.options :lists.utils)
+      (:local-nicknames (:metrics :lists.metrics)))))
 (in-package :lists.server)
 (require :sb-concurrency)
 
@@ -67,6 +68,7 @@
       (format nil "~(~10,'0x~)" micros))))
 
 (defun worker-loop ()
+  (metrics:register-worker!)
   (loop
    (multiple-value-bind (ip-addr req-id sock stream) (dequeue-client)
      (declare (ignore ip-addr sock)) ; TODO
@@ -210,8 +212,16 @@ Content-Length: 0\r\n\r\n"
   (finish-output stream)
   (ignore-errors (close stream)))
 
+(defun report-metrics ()
+  (let ((report-interval-secs 10))
+    (loop
+     (format t "~a~%" (lists.metrics:assemble-metrics report-interval-secs))
+     (sleep report-interval-secs))))
+
 (defun start-tcp-server (port &key proxy-protocol)
   (declare (ignore proxy-protocol)) ; TODO
+  (sb-thread:make-thread #'metrics:start-tick-loop :name "metrics")
+  ;; (sb-thread:make-thread #'report-metrics :name "metrics reporting")
   (let ((socket (create-and-bind-tcp-socket port)))
     (dotimes (i *thread-count*)
       (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
