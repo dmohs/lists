@@ -91,7 +91,6 @@
        (close stream)))))
 
 (defvar *socket-listen-count* 128) ; TODO: Pick this intelligently
-(defvar *thread-count* 1)
 
 (defun create-and-bind-tcp-socket (port)
   (let ((socket (make-instance 'inet-socket :type :stream :protocol :tcp)))

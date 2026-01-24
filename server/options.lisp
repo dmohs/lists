@@ -12,3 +12,6 @@
 
 (defparameter *log-requests* nil)
 (export '*log-requests*)
+
+(defparameter *thread-count* 1)
+(export '*thread-count*)
