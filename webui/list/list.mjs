@@ -154,17 +154,10 @@ const maxOrder = () =>
       Math.max(...qsa('.list .list-item .order')
                .map(getOrder)) ?? 0;
 
-const addItem = inputEl => {
-  const label = inputEl.value.trim();
-  inputEl.value = '';
-  if (label === '') {
-    qs('.add-root').then(el => el.classList.remove('active'));
-    return;
-  }
+const addItem = label => {
   u.withFixedScroll('.add-root', () => {
     qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
-    inputEl.value = '';
     enqueuePromise(() => postChanges([['a', label]])
       .then(changes => changes.map(c => {
         if (c[0] === 'a') {
@@ -227,31 +220,45 @@ const withNewlinesAndEscapes = (e, onEnter, onEscape) => {
 };
 
 const addAddItemListeners = () => {
-  qs('.btn.add').then(el => {
-    el.addEventListener('click', e => {
-      // Scroll this too the middle first to prevent a snap when the keyboard opens
-      // on a phone.
+  // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
+  qs('.add-root').then(ctr => {
+    const hideInput = () => {
+      ctr.classList.remove('active');
       if (u.isPointerCoarse()) {
-        if (el.getBoundingClientRect().top > (window.innerHeight / 2)) {
-          el.scrollIntoView({block: 'center', behavior: 'smooth'});
-        }
+        ctr.scrollIntoView({behavior: 'smooth', block: 'end'});
       }
-      el.closest('.add-root').classList.add('active');
-      sizeToFit(el.closest('.add-root').querySelector('.size-to-fit'));
-      el.closest('.add-root').querySelector('textarea').select();
+    };
+    eqs('.btn.add')(ctr).then(btn => {
+      btn.addEventListener('click', e => {
+        ctr.classList.add('active');
+        // Scroll this too the middle first to prevent a snap when the keyboard
+        // opens on a phone.
+        if (u.isPointerCoarse()) {
+          if (ctr.getBoundingClientRect().top > (window.innerHeight / 2)) {
+            ctr.scrollIntoView({block: 'center', behavior: 'smooth'});
+          }
+        }
+        sizeToFit(ctr.querySelector('.size-to-fit'));
+        ctr.querySelector('textarea').select();
+      });
     });
+    eqs('textarea')(ctr).then(ta =>
+      ta.addEventListener('keydown', e =>
+        withNewlinesAndEscapes(e, enterKeyEvent => {
+          enterKeyEvent.preventDefault();
+          const label = ta.value.trim();
+          ta.value = '';
+          if (label === '') {
+            hideInput();
+            return;
+          }
+          addItem(label);
+          sizeToFit(ta.parentElement);
+        }, escapeKeyEvent => {
+          ta.value = '';
+          hideInput();
+        })));
   });
-  qs('.add-root textarea').then(ta =>
-    // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
-    ta.addEventListener('keydown', e =>
-      withNewlinesAndEscapes(e, enterKeyEvent => {
-        enterKeyEvent.preventDefault();
-        addItem(ta);
-        sizeToFit(ta.parentElement);
-      }, escapeKeyEvent => {
-        ta.value = '';
-        qs('.add-root').then(el => el.classList.remove('active'));
-      })));
 };
 
 const postName = name => enqueuePromise(() =>

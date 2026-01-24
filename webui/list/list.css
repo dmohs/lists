@@ -1,7 +1,15 @@
+/* Allow scrolling "Add Item" input into center of screen
+before the keyboard shows on mobile. */
 body {
-  /* Allow scrolling "Add Item" input into center of screen
-   before the keyboard shows on mobile. */
-  padding-bottom: 50vh;
+  --kb-pad: 0px;
+  padding-bottom: var(--kb-pad);
+}
+body:has(.add-root.active) {
+  --kb-pad: 50vh;
+  transition: none;
+}
+body:not(:has(.add-root.active)) {
+  transition: padding-bottom 250ms ease;
 }
 
 #not-found {
@@ -122,6 +130,7 @@ body {
 
 .add-root {
   margin-left: 2rem;
+  scroll-margin-bottom: 2rem;
 }
 .add-root button {
   padding-left: 4rem;
