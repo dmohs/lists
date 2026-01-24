@@ -9,3 +9,6 @@
 
 (defparameter *sqlite3-cmd* (list "toolbox" "run" "sqlite3"))
 (export '*sqlite3-cmd*)
+
+(defparameter *log-requests* nil)
+(export '*log-requests*)

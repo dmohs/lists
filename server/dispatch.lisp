@@ -119,7 +119,7 @@
 (defun dispatch (req)
   (let* ((parts (string-split
                  (normalize-path
-                  (decode-url (req-full-path req))) :split-ch #\/))
+                  (decode-url (req-path req))) :split-ch #\/))
          (root (car parts)))
     ;; (format t "parts: ~s~%" parts)
     (cond
@@ -135,7 +135,7 @@
   (if-let (line (read-line-octets stream))
       (multiple-value-bind (method path version) (parse-request-line line)
         (let* ((req (make-req :id req-id
-                              :method method :full-path path :http-version version
+                              :method method :path path :http-version version
                               :headers (read-headers stream)
                               :stream stream)))
           (format t "~a: ~a ~a~%" req-id method path)
