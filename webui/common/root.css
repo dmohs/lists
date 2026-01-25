@@ -1,9 +1,15 @@
 /* Finger / stylus */
 @media (pointer: coarse) {
+  html {
+    --scale: 1.1;
+  }
 }
 
 /* Mouse / trackpad */
 @media (pointer: fine) {
+  html {
+    --scale: 1;
+  }
 }
 
 :root {
@@ -27,7 +33,6 @@ html, body {
 body {
   font-family: "Fira Code", ui-monospace, SFMono-Regular,
                Menlo, Consolas, "Liberation Mono", monospace;
-  font-size: calc(1rem * var(--scale));
   font-feature-settings: "liga" 1, "calt" 1;
   color: #fdfdfd;
   background: var(--bgcolor);
