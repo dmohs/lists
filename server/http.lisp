@@ -40,6 +40,11 @@
   (http-respond stream 201 "Created"))
 (export 'respond-201-created)
 
+(defun respond-301-moved-permanently (stream)
+  (count! +response-301+)
+  (http-respond stream 301 "Moved Permanently"))
+(export 'respond-301-moved-permanently)
+
 (defun respond-400-bad-request (stream)
   (count! +response-400+)
   (http-respond stream 400 "Bad Request"))
@@ -85,6 +90,10 @@
   (http-write-ln stream (format nil "content-length: ~d" l)))
 (export 'h-content-length)
 
+(defun h-location (stream location)
+  (http-write-ln stream (format nil "location: ~a" location)))
+(export 'h-location)
+
 (defun h-close (stream)
   (http-write-ln stream "connection: close"))
 (export 'h-close)
@@ -114,6 +123,15 @@
        h-end
        finish-output))
 (export 'finish-201-created)
+
+(defun finish-301-moved-permanently (req location)
+  (req-log req "301 Moved Permanently")
+  (->! (req-stream req) respond-301-moved-permanently
+       (h-location location)
+       h-close
+       h-end
+       finish-output))
+(export 'finish-301-moved-permanently)
 
 (defun finish-400-bad-request (req message)
   (req-log req "400 Bad request: ~a" message)

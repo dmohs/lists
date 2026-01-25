@@ -124,6 +124,17 @@
        (if (probe-file pathname)
            (finish-with-file req pathname)
            (finish-404-not-found req))))))
+
+(defun dispatch-manual (req path-parts)
+  (with-methods (req)
+    (:get (if (null path-parts)
+              (if (not (string-ends-with-p (req-path req) "/"))
+                  (finish-301-moved-permanently req "/manual/")
+                  (dispatch-static req "../docs/manual.html"))
+              (dispatch-static
+               req
+               (string-join (append '("../docs") path-parts) "/"))))))
+
     
 (defun dispatch (req)
   (let* ((path (normalize-path (decode-url (req-path req))))
@@ -139,6 +150,7 @@
       ((string= "api" root) (dispatch-api req (cdr parts) search))
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
       ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
+      ((string= "manual" root) (dispatch-manual req (cdr parts)))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
       ((string= "time" root) (finish-200-text req (http-date)))
       ((null root) (dispatch-static req "index/index.html"))

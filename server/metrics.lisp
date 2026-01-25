@@ -14,16 +14,17 @@
 
 (defmid (:responses :2xx :200) +response-200+ 0)
 (defmid (:responses :2xx :201) +response-201+ 1)
-(defmid (:responses :4xx :400) +response-400+ 2)
-(defmid (:responses :4xx :401) +response-401+ 3)
-(defmid (:responses :4xx :404) +response-404+ 4)
-(defmid (:responses :4xx :405) +response-405+ 5)
-(defmid (:responses :4xx :408) +response-408+ 6)
-(defmid (:responses :4xx :411) +response-411+ 7)
-(defmid (:responses :4xx :413) +response-413+ 8)
-(defmid (:responses :5xx :500) +response-500+ 9)
+(defmid (:responses :3xx :301) +response-301+ 2)
+(defmid (:responses :4xx :400) +response-400+ 3)
+(defmid (:responses :4xx :401) +response-401+ 4)
+(defmid (:responses :4xx :404) +response-404+ 5)
+(defmid (:responses :4xx :405) +response-405+ 6)
+(defmid (:responses :4xx :408) +response-408+ 7)
+(defmid (:responses :4xx :411) +response-411+ 8)
+(defmid (:responses :4xx :413) +response-413+ 9)
+(defmid (:responses :5xx :500) +response-500+ 10)
 
-(defconstant +counter-count+ 10)
+(defconstant +counter-count+ 11)
 
 (defparameter *thread-metrics*
   (make-array +counter-count+ :element-type 'fixnum :initial-element 0))
