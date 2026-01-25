@@ -1,17 +1,9 @@
 /* Finger / stylus */
 @media (pointer: coarse) {
-  :root {
-    --scale: 1.2;
-    --gap: 1rem;
-  }
 }
 
 /* Mouse / trackpad */
 @media (pointer: fine) {
-  :root {
-    --scale: 1;
-    --gap: 0.5rem;
-  }
 }
 
 :root {
