@@ -1,0 +1,85 @@
+#+title: Listful.cc Manual
+
+#+html_doctype: html5
+#+html_head: <link rel="stylesheet" type="text/css" href="style.css">
+
+
+* Introduction
+
+Listful is a simple, carefully crafted application for creating and using lists.
+
+#+caption: The actual To Do list I used once I got a working version
+#+attr_html: :class to-do
+[[file:listful-to-do.png]]
+
+I use Listful every day for my personal to-do lists as well as our family's shared grocery list. Because I share the grocery list with my wife, we both see the same information and can add to it on our own phones when we run out of something.
+
+There are no accounts to manage. Each list is identified by an unguessable ID, which you can share, or not, with whoever you like.
+
+I have made every effort to get Liseful as close to "just right" as I know how. The interface is minimal, with carefully-considered interactions for navigating, entering text, and performing routine actions. It is also intentionally stable, meaning that to the best of my ability, nothing jumps around while you are typing, tapping, or scrolling. Listful is designed to feel calm, predictable, and respectful of your attention and time.
+
+** Support and Feedback
+
+If you have a question about Listful.cc, email [[mailto:support@listful.cc][support@listful.cc]] and we will try to answer it in a timely fashion.
+
+We welcome feedback on the application itself as well as this manual. Each paragraph in this document is numbered to make it easy to reference the right section when providing feedback. Please email [[mailto:feedback@listful.cc][feedback@listful.cc]] with your suggestions, comments, and criticisms.
+
+* Overview
+
+** Index Page
+
+#+caption: Index Page
+#+attr_html: :class index-page
+file:index-page.png
+
+This page is for managing your lists. Whenever you open (visit) a list for the first time, the list's ID is saved so the list can be linked from this page. List can be given a name, which is shown here if one has been given. Otherwise, list ID is shown instead.
+
+The next text box allows you to type in a list ID. List IDs are twenty digits, so this text box prefers numeric entry on a mobile device, which should bring up a keyboard that makes it easy to type numbers. As you type, a formatted version of the list ID will show up below the box to make the numbers easier to read.
+
+The last digit of the list ID is a check digit. Similar to the Luhn algorithm used to validate a credit card number, this digit allows the application to check for typos. The formatted List ID will turn green if it is the correct length and passes this check.
+
+** List Page
+
+#+caption: List Page
+#+attr_html: :class list-page
+file:list-page.png
+
+This page is for editing and using a list. You can mark or unmark an item by clicking the box on a desktop browser or touching the box or label on a mobile device. Clicking the Add Item button reveals a text box for adding new items to the list.
+
+Note that the Return or Enter key adds the item to the list and clears the text box, which allows you to rapidly add several items quickly. If you want a newline, type a backslash character '\' before pressing Return. The same mechanic works when editing existing list items.
+
+*** Edit Mode
+
+Editing and deleting individual list items is hidden behind a mode. The Edit Items button changes to this mode. Clicking a list item in this mode allows you to edit the label rather than marking or unmarking the item.
+
+#+caption: Edit Mode
+#+attr_html: :class edit-mode
+file:edit-mode.png
+
+*** Reordering Mode
+
+Reordering list items is also a mode. The Reorder button changes to this mode.
+
+#+caption: Reordering Mode
+#+attr_html: :class reordering-mode
+file:reordering-mode.png
+
+In this mode, the arrows move list items up and down. When an item moves, the page also scrolls to keep the item under your mouse. On a mobile device, it should appear as though the item you touched stayed still while the list moved around it. This helps to facilitate moving an single item up or down several times in a row to quickly get it to the right location.
+
+*** Deleting Checked Items
+
+#+caption: Delete Checked Items Button
+#+attr_html: :class delete-checked-items-button
+file:delete-checked-items-button.png
+
+The Delete Checked Items Button removes checked items from the list. If only one item is checked, this happens immediately. If two or more items are checked, the application shows a confirmation dialog prior to committing the action.
+
+*** Status Dot
+
+#+caption: Status Dot
+#+attr_html: :class status-dot
+file:status-dot.png
+
+The Status Dot (upper right-hand corner, when visible) is an indicator for network operations. A successful operation produces a momentarily-visible green dot. A failed operation produces a red dot.
+
+A green dot generally means that any changes you have made have been saved to the server and are available on your other devices and/or whoever else has access to this list. A red dot generally means this is not the case due to a poor network connection, a bug in the code, etc.
