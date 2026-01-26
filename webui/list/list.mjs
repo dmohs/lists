@@ -226,15 +226,19 @@ const addAddItemListeners = () => {
   // el.addEventListener('keydown', e => log({key: e.key, keyCode: e.keyCode}))
   qs('.add-root').then(ctr => {
     const hideInput = () => {
-      ctr.classList.remove('active');
+      const transitionTimeMs = 250; // Must match the value in list.css
+      document.body.classList.add('done-adding-items');
+      u.delay(transitionTimeMs).then(() =>
+        document.body.classList.remove('done-adding-items'));
+      document.body.classList.remove('adding-items');
       if (u.isPointerCoarse()) {
         ctr.scrollIntoView({behavior: 'smooth', block: 'end'});
       }
     };
     eqs('.btn.add')(ctr).then(btn => {
       btn.addEventListener('click', e => {
-        ctr.classList.add('active');
-        // Scroll this too the middle first to prevent a snap when the keyboard
+        document.body.classList.add('adding-items');
+        // Scroll this to the middle first to prevent a snap when the keyboard
         // opens on a phone.
         if (u.isPointerCoarse()) {
           if (ctr.getBoundingClientRect().top > (window.innerHeight / 2)) {

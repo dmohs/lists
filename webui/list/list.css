@@ -1,16 +1,3 @@
-/* Allow scrolling "Add Item" input into center of screen
-before the keyboard shows on mobile. */
-body {
-  --kb-pad: 0px;
-  padding-bottom: var(--kb-pad);
-}
-body:has(.add-root.active) {
-  --kb-pad: 50vh;
-  transition: none;
-}
-body:not(:has(.add-root.active)) {
-  transition: padding-bottom 250ms ease;
-}
 
 #not-found {
   margin-top: 1rem;
@@ -141,8 +128,15 @@ body:not(:has(.add-root.active)) {
   /* Prevents the textarea from pushing the content down when it shows up. */
   margin-bottom: 4px;
 }
-.add-root.active button {
+
+body.adding-items .add-root button {
   display: none;
+}
+body:not(.adding-items) .add-root textarea {
+  display: none;
+}
+body:not(.adding-items) .add-root .help {
+  visibility: hidden;
 }
 
 .add-root .size-to-fit > * {
@@ -157,15 +151,9 @@ body:not(:has(.add-root.active)) {
   min-height: var(--min-height);
   height: max(var(--min-height), var(--mirror-height));
 }
-.add-root:not(.active) textarea {
-  display: none;
-}
 .add-root .help {
   margin-top: 2px;
   font-size: var(--font-size-xxs);
-}
-.add-root:not(.active) .help {
-  visibility: hidden;
 }
 
 /*
@@ -186,15 +174,6 @@ button.delete svg {
 
 */
 
-.spacer {
-  height: 0;
-}
-body.reordering .spacer.top {
-  height: 90vh;
-}
-body.reordering .spacer.bottom {
-  height: 70vh;
-}
 body.reordering .list-body {
   position: relative;
 }
@@ -234,6 +213,37 @@ body.reordering .list-body .reorder-buttons {
 }
 body.reordering .ctr.reorder-done {
   display: flex;
+}
+
+/*
+
+** Spacers **
+
+*/
+
+.spacer {
+  height: 0;
+}
+.spacer.bottom {
+  transition: none;
+}
+
+/* Allow scrolling the textarea into center of screen
+before the keyboard shows on mobile. */
+@media (pointer: coarse) {
+  body.adding-items .spacer.bottom {
+    height: 50vh;
+  }
+  body.done-adding-items .spacer.bottom {
+    transition: height 250ms ease;
+  }
+}
+
+body.reordering .spacer.top {
+  height: 90vh;
+}
+body.reordering .spacer.bottom {
+  height: 70vh;
 }
 
 /*
