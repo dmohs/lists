@@ -47,6 +47,20 @@
   margin-left: 0.2rem;
 }
 
+.ctr.list-end {
+  bottom: var(--margin);
+}
+
+/* Prevents the Add Item textarea from pushing the content down when it shows up.
+ Added to all buttons so there are no jumps when switching modes. */
+.ctr.list-end button {
+  margin: var(--margin) 0;
+}
+/* And this must be the same but compensate for the border. */
+.ctr.list-end textarea {
+  margin: calc(var(--margin) - 1px) 0;
+}
+
 /*
 
 ** Main list
@@ -115,18 +129,13 @@
 
  */
 
-/* Prevents the textarea from pushing the content down when it shows up.
- Added to all buttons so there are no jumps when switching modes. */
-.ctr.list-end button {
-  margin-bottom: 4px;
-}
 
 .add-root {
   margin-left: 2rem;
   scroll-margin-bottom: 2rem;
   position: relative;
 }
-.add-root button {
+.ctr.list-end .add-root button {
   padding-left: 4rem;
   padding-right: 4rem;
 }
@@ -192,7 +201,7 @@ body.reordering .list-body .list-item .status {
   display: none;
 }
 body.reordering .add-root {
-  visibility: hidden;
+  display: none;
 }
 body.reordering .button-bar button.delete {
   visibility: hidden;
@@ -211,19 +220,15 @@ body.reordering .list-body .reorder-buttons {
 }
 
 .ctr.reorder-done {
-  position: fixed;
-  top: 0;
-  z-index: 1; /* Float over title bar */
-  left: 0;
-  right: 0;
   display: none;
-  border-bottom: 1px solid #555;
-  justify-content: center;
+  justify-content: flex-end;
   background: rgba(34, 34, 34, 0.6);
-  padding: var(--margin);
 }
 body.reordering .ctr.reorder-done {
   display: flex;
+}
+body.reordering .ctr.list-end {
+  position: sticky;
 }
 
 /*
@@ -304,6 +309,14 @@ body:has(.list.editing-items) .list-item .label {
 }
 .list.editing-items .status {
   display: none;
+}
+.ctr.editing-state {
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(34, 34, 34, 0.6);
+}
+body:has(.list.editing-items) .ctr.list-end {
+  position: sticky;
 }
 body:has(.list.editing-items) .add-root {
   display: none;
