@@ -17,9 +17,10 @@ const loadLists = () => {
       const a = el.querySelector('a');
       a.href = '/lists/'+id;
       a.textContent = id;
-      c.lsGetConfig(id).then(u.ignoreIfNull)
-        .then(config => config?.name).then(u.ignoreIfNull)
-        .then(name => a.textContent = name);
+      c.lsGetConfig(id).then(u.rejectIfNull)
+        .then(config => config?.name).then(u.rejectIfNull)
+        .then(name => a.textContent = name)
+        .catch(u.catchNullOrReject);
       ctr.appendChild(el);
     }));
   });

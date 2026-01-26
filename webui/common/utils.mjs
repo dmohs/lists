@@ -33,7 +33,14 @@ export const rejectBadResponse = r => new Promise((res, rej) => {
   }
 });
 
-export const ignoreIfNull = x => new Promise((res, rej) => { if (x) { res(x); }});
+export const rejectIfNull = x => new Promise((res, rej) => {
+  if (x === null || x === undefined) { rej(x); } else { res(x); }
+});
+
+// Ignore a null by resolving it. Anything else should be an unhandled rejection.
+export const catchNullOrReject = x => new Promise((res, rej) => {
+  if (x === null || x === undefined) { res(x); } else { rej(x); }
+});
 
 export const catchAndReject = f => promisedValue => Promise.reject(f(promisedValue));
 
@@ -76,6 +83,10 @@ export const qid = id => new Promise((res, rej) => {
   if (el === null) { rej(new Error('No element found with ID \''+id+'\'')); }
   res(el);
 });
+
+export const eqsels = (csels) => ctr => new Promise((res, rej) =>
+  Promise.all(csels.map(sel => eqs(sel)(ctr)))
+    .then(els => res(els)).catch(rej));
 
 export const addClass = className => el => { el.classList.add(className); return el; };
 export const remClass = className => el => { el.classList.remove(className); return el; };

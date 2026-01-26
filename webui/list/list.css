@@ -38,7 +38,7 @@ body:not(:has(.add-root.active)) {
 }
 .ctr.list-title button.rename {
   margin: -2px 0 -2px 0.5rem;
-  font-size: xx-small;
+  font-size: var(--font-size-xs);
 }
 .ctr.list-title button.rename:not(.show) {
   display: none;
@@ -74,7 +74,7 @@ body:not(:has(.add-root.active)) {
   margin: 0.2rem 0;
   display: flex;
 }
-.list .list-item:last-child {
+.list-body {
   scroll-margin-top: 2rem;
 }
 .list button {
@@ -89,9 +89,6 @@ body:not(:has(.add-root.active)) {
   cursor: default;
   border: 1px solid #ccc;
   position: relative;
-}
-.list-body.reordering .status {
-  display: none;
 }
 
 .list .status .check {
@@ -122,7 +119,7 @@ body:not(:has(.add-root.active)) {
   flex: 0 0 5.5rem;
   align-self: center;
   margin-left: 0.4rem;
-  font-size: 60%;
+  font-size: var(--font-size-xxs);
 }
 .list.hidden-order .order {
   display: none;
@@ -163,7 +160,7 @@ body:not(:has(.add-root.active)) {
 }
 .add-root .help {
   margin-top: 2px;
-  font-size: xx-small;
+  font-size: var(--font-size-xxs);
 }
 .add-root:not(.active) .help {
   display: none;
@@ -187,12 +184,26 @@ button.delete svg {
 
 */
 
-.list-body.reordering .list {
-  margin-left: 0;
-  margin-right: -1.5rem;
+.spacer {
+  height: 0;
 }
-.list-body.reordering .add-root {
+body.reordering .spacer.top {
+  height: 90vh;
+}
+body.reordering .spacer.bottom {
+  height: 70vh;
+}
+body.reordering .list-body {
+  position: relative;
+}
+body.reordering .list {
+  margin-left: 0;
+}
+body.reordering .list-body .list-item .status {
   display: none;
+}
+body.reordering .list-body .add-root {
+  visibility: hidden;
 }
 
 .list-body .reorder-buttons {
@@ -200,19 +211,23 @@ button.delete svg {
   flex: 0 0 3.1rem;
   justify-content: space-between;
 }
-body:has(.list-body.reordering) {
-  padding-top: calc(100vh - 5rem);
-  padding-bottom: calc(100vh - 5rem);
-}
-.list-body.reordering .reorder-buttons {
+body.reordering .list-body .reorder-buttons {
   display: flex;
 }
+
 .ctr.reorder-done {
+  position: fixed;
+  top: 0;
+  z-index: 1; /* Float over title bar */
+  left: 0;
+  right: 0;
   display: none;
-  flex-direction: column;
-  width: 12rem;
+  border-bottom: 1px solid #555;
+  justify-content: center;
+  background: rgba(34, 34, 34, 0.6);
+  padding: var(--margin);
 }
-body:has(.list-body.reordering) .ctr.reorder-done {
+body.reordering .ctr.reorder-done {
   display: flex;
 }
 

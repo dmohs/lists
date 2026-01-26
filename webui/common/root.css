@@ -40,7 +40,6 @@ body {
   color: #fdfdfd;
   background: var(--bgcolor);
   margin: var(--margin);
-  padding-top: calc(1.2rem * var(--scale)); /* room for title bar */
 }
 
 svg {

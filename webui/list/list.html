@@ -27,9 +27,8 @@
       </symbol>
     </svg>
     <div id="not-found" class="hidden"><h2>Not found.</h2></div>
-    <div class="ctr reorder-done">
-      <button>Done Reordering</button>
-    </div>
+    <div class="spacer top"></div>
+    <div class="top-padding"></div> <!-- Padding for title bar -->
     <div class="list-body hidden">
       <div id="list" class="list hidden-order">
         <template id="list-item-template">
@@ -60,10 +59,10 @@
         </div>
         <div class="help">Backslash '\' before a newline inserts a new line.</div>
       </div>
+      <div class="ctr reorder-done bottom">
+        <button>Done Reordering</button>
+      </div>
     </div> <!-- div.list-body -->
-    <div class="ctr reorder-done">
-      <button>Done Reordering</button>
-    </div>
     <div class="ctr editing-state">
       <button class="done-editing-items">Save Edits</button>
       <button class="cancel-editing-items">Cancel</button>
@@ -100,6 +99,7 @@
       <div id="log" class="messages"></div>
       <button class="clear">Clear Log</button>
     </div>
+    <div class="spacer bottom"></div>
     <div id="title-bar"> <!-- Low in the DOM so it is on top without z-index. -->
       <a href="/">&lt;-lists</a> /
       <div class="ctr list-title">

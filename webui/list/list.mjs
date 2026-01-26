@@ -4,7 +4,7 @@ import * as c from '../common/common.mjs';
 import {log} from '../common/log.mjs';
 import * as l from '../common/log.mjs';
 import * as s from '../common/status.mjs';
-import {isString, qid, qs, qsa, eqs, eqsa, closest} from '../common/utils.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, closest, eqsels} from '../common/utils.mjs';
 import * as u from '../common/utils.mjs';
 
 const gap = 1_000_000_000;
@@ -17,6 +17,7 @@ const dequeueStartPromise = () => {
   promiseQueue.shift();
   // console.log('dequeued, length is now', promiseQueue.length);
   if (promiseQueue.length > 0) {
+    // console.log('executing front of queue');
     promiseQueue[0]();
   }
   return promiseQueue.length;
@@ -24,8 +25,9 @@ const dequeueStartPromise = () => {
 
 const enqueuePromise = (f, ...args) => { // f is a function that returns a promise
   promiseQueue.push(() => f(...args).finally(() => dequeueStartPromise()));
-  // console.log('promise queued, length is now', promiseQueue.length);
+  // console.trace('promise queued, length is now', promiseQueue.length);
   if (promiseQueue.length === 1) {
+    // console.log('executing front of queue');
     promiseQueue[0]();
   }
   return promiseQueue.length;
@@ -158,7 +160,9 @@ const addItem = label => {
   u.withFixedScroll('.add-root', () => {
     qs('#list').then(el =>
       el.appendChild(renderListItem(['u', maxOrder() + gap, label])));
-    enqueuePromise(() => postChanges([['a', label]])
+  });
+  enqueuePromise(() =>
+    postChanges([['a', label]])
       .then(changes => changes.map(c => {
         if (c[0] === 'a') {
           qsa('.list .list-item').map(el => {
@@ -168,7 +172,6 @@ const addItem = label => {
           });
         }
       })));
-  });
 };
 
 const deleteCheckedItems = () => {
@@ -311,13 +314,14 @@ const addRenameListeners = () => {
   });
 };
 
-const addReorderHandlers = () => {
+const addReorderItemButtonHandlers = () => {
   const fetchMove = (direction, el) => {
     const label = el.closest('.list-item').querySelector('.label');
-    enqueuePromise(() => postChanges([[direction, label.textContent]])
-      .then(changes => changes.map(([_, label, order]) => {
-        eqs('.order')(el.closest('.list-item')).then(setOrder(order));
-      })));
+    enqueuePromise(() =>
+      postChanges([[direction, label.textContent]])
+        .then(changes => changes.map(([_, label, order]) => {
+          eqs('.order')(el.closest('.list-item')).then(setOrder(order));
+        })));
   };
 
   eqs('#list')().then(l => l.addEventListener('click', e => {
@@ -340,28 +344,28 @@ const addReorderHandlers = () => {
       });
     }
   }));
+};
 
-  qs('.button-bar button.reorder').then(u.addListener('click', (btn, e) => {
-    qs('.list-body').then(lb =>
-      // Maybe this is right?
-      u.withFixedScroll('.list-item:last-child', () => u.addClass('reordering')(lb)));
-    btn.disabled = true;
-    u.delay(100).then(() =>
-      qs('.list-item:last-child').then(li => {
-        if (li.getBoundingClientRect().top < 0) {
-          li.scrollIntoView({behavior: 'smooth', block: 'start'});
-        }
-      }));
-  }));
-  qsa('.ctr.reorder-done').map(u.addListener('click', (ctr, e) => {
-    if (e.target.matches('button')) {
-      qs('.button-bar button.reorder').then(btn => {
-        btn.disabled = false;
-        qs('.list-body').then(lb =>
-          u.withFixedScroll(btn, () => u.remClass('reordering')(lb)));
+const addReorderHandlers = () => {
+
+  eqsels(['.button-bar button.reorder', '.spacer.top', '.ctr.reorder-done button'])()
+    .then(([startBtn, spacer, endBtn]) => {
+      startBtn.addEventListener('click', e => {
+        startBtn.disabled = true;
+        // Adding the "reordering" class to the body will grow the spacer, which will
+        // push everything down.
+        document.body.classList.add('reordering');
+        // Compensate by adjusting the scroll position.
+        document.documentElement.scrollTop += spacer.getBoundingClientRect().height;
       });
-    }
-  }));
+      endBtn.addEventListener('click', e => {
+        startBtn.disabled = false;
+        document.documentElement.scrollTop -= spacer.getBoundingClientRect().height;
+        document.body.classList.remove('reordering');
+      });
+    });
+
+  addReorderItemButtonHandlers();
 };
 
 const addEditItemsHandlers = () => {
@@ -457,8 +461,8 @@ const configureAdvancedPanel = () => {
 const main = () => {
   document.documentElement.style.visibility = 'visible';
   setPageTitle(listId);
-  c.lsGetConfig(listId).then(config => config?.name).then(u.ignoreIfNull)
-    .then(name => setPageTitle(name));
+  c.lsGetConfig(listId).then(config => config?.name).then(u.rejectIfNull)
+    .then(name => setPageTitle(name)).catch(u.catchNullOrReject);
 
   l.addListeners(() => {
     s.clearFailure();
@@ -474,11 +478,13 @@ const main = () => {
   s.startStatusTics();
 
   enqueuePromise(() =>
-    fetchList().then(u.ignoreIfNull).then(renderList).then(saveListId)
-      .then(_ => fetchConfig()).then(u.ignoreIfNull)
+    fetchList().then(u.rejectIfNull).then(renderList).then(() => saveListId())
+      .catch(u.catchNullOrReject)
+      .then(_ => fetchConfig()).then(u.rejectIfNull)
       .then(c.lsPutConfig(listId))
-      .then(config => config?.name).then(u.ignoreIfNull)
-      .then(name => setPageTitle(name)));
+      .then(config => config?.name).then(u.rejectIfNull)
+      .then(name => setPageTitle(name))
+      .catch(u.catchNullOrReject));
 
   addAddItemListeners();
 

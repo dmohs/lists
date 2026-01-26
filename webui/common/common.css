@@ -14,6 +14,10 @@ h1,h2 {
   font-size: inherit;
 }
 
+.top-padding {
+  height: calc(1.2rem * var(--scale));
+}
+
 #status {
   position: absolute;
   top: var(--margin);
@@ -36,7 +40,6 @@ h1,h2 {
 }
 
 .button-bar {
-  margin: var(--margin);
   display: flex;
   align-items: flex-end;
 }
