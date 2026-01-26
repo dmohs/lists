@@ -138,6 +138,8 @@ body:not(:has(.add-root.active)) {
 .add-root button {
   padding-left: 4rem;
   padding-right: 4rem;
+  /* Prevents the textarea from pushing the content down when it shows up. */
+  margin-bottom: 4px;
 }
 .add-root.active button {
   display: none;
@@ -163,7 +165,7 @@ body:not(:has(.add-root.active)) {
   font-size: var(--font-size-xxs);
 }
 .add-root:not(.active) .help {
-  display: none;
+  visibility: hidden;
 }
 
 /*
