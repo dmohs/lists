@@ -61,9 +61,6 @@
   margin: 0.2rem 0;
   display: flex;
 }
-.list-body {
-  scroll-margin-top: 2rem;
-}
 .list button {
   height: 1.3rem;
   line-height: 1rem;
@@ -318,4 +315,14 @@ body:not(:has(.list.editing-items)) .ctr.editing-state {
 }
 .list-item.deleted * {
   visibility: hidden;
+}
+
+/*
+
+** Advanced Panel
+
+*/
+
+.panel.advanced {
+  scroll-margin-bottom: 6px;
 }

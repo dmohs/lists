@@ -434,11 +434,6 @@ const configureAdvancedPanel = () => {
       pnl.classList.remove('hidden');
       const st = document.documentElement.scrollTop;
       pnl.scrollIntoView({block: 'nearest'});
-      requestAnimationFrame(() => { // runs after scroll
-        if (document.documentElement.scrollTop > st) {
-          document.documentElement.scrollTop += 4;
-        }
-      });
     });
     btn.disabled = true;
   }));
