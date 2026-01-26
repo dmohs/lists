@@ -189,6 +189,12 @@ body.reordering .list-body .list-item .status {
 body.reordering .list-body .add-root {
   visibility: hidden;
 }
+body.reordering .button-bar button.delete {
+  visibility: hidden;
+}
+body.reordering .button-bar button.edit-items {
+  visibility: hidden;
+}
 
 .list-body .reorder-buttons {
   display: none;
@@ -296,6 +302,12 @@ body:has(.list.editing-items) .list-item .label {
 }
 body:has(.list.editing-items) .add-root {
   display: none;
+}
+body:has(.list.editing-items) .button-bar button.delete {
+  visibility: hidden;
+}
+body:has(.list.editing-items) .button-bar button.reorder {
+  visibility: hidden;
 }
 body:not(:has(.list.editing-items)) .ctr.editing-state {
   display: none;
