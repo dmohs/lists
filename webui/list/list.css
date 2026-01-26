@@ -315,6 +315,9 @@ body:has(.list.editing-items) .list-item .label {
   justify-content: flex-end;
   background: rgba(34, 34, 34, 0.6);
 }
+.ctr.editing-state button + button {
+  margin-left: 0.5rem;
+}
 body:has(.list.editing-items) .ctr.list-end {
   position: sticky;
 }
