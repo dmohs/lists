@@ -1,7 +1,7 @@
 /* Finger / stylus */
 @media (pointer: coarse) {
   html {
-    --scale: 1.1;
+    --scale: 1.2;
   }
 }
 
@@ -15,6 +15,9 @@
 :root {
   --margin: 4px;
   --bgcolor: #333;
+  --font-size-xs: calc(0.7rem * var(--scale));
+  --font-size-xxs: calc(0.6rem * var(--scale));
+  --font-size-xxxs: calc(0.5rem * var(--scale));
 }
 
 *,
@@ -37,7 +40,7 @@ body {
   color: #fdfdfd;
   background: var(--bgcolor);
   margin: var(--margin);
-  padding-top: 1.2rem; /* room for title bar */
+  padding-top: calc(1.2rem * var(--scale)); /* room for title bar */
 }
 
 svg {
@@ -53,6 +56,8 @@ h1, h2, h3, h4, h5, h6, ul, hr {
 
 input, button, textarea, select {
   font: inherit;
+  /* The default (auto) can be unreasonably wide in some cases. */
+  min-width: 2rem;
 }
 
 .hidden {

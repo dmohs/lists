@@ -5,19 +5,19 @@
   width: 100%;
   /* Transparency in the bg makes it obvious when the list is scrolled. */
   background: rgba(34, 34, 34, 0.6);
-  font-size: x-small;
+  font-size: var(--font-size-xxs);
   border-bottom: 1px solid #555;
   display: flex;
   align-items: center;
 }
-#title-bar h1 {
+h1,h2 {
   font-size: inherit;
 }
 
 #status {
   position: absolute;
-  top: 4px;
-  right: 0.5rem;
+  top: var(--margin);
+  right: var(--margin);
   height: 0.5rem;
   width: 0.5rem;
   border-radius: 5px;
@@ -47,18 +47,18 @@
   flex: 1 1 auto;
 }
 .button-bar span.right {
-  font-size: xx-small;
+  font-size: var(--font-size-xxs);
   flex: 0 1 auto;
 }
 .button-bar.lower {
   margin-top: 0.5rem;
-  font-size: xx-small;
+  font-size: var(--font-size-xxs);
   justify-content: flex-end;
 }
 
 .panel {
   border: 1px solid #fde;
-  font-size: xx-small;
+  font-size: var(--font-size-xs);
   min-height: 2rem;
   margin: 1rem 0.1rem 0.7rem 0.1rem;
   padding: 0.2rem;
@@ -75,7 +75,6 @@
   left: 1ch;
   transform: translateY(-50%);
   padding: 0 0.5ch;
-  font-size: inherit;
   background: var(--bgcolor);
 }
 
@@ -87,6 +86,7 @@
 }
 
 .panel.log-root .messages {
+  font-size: var(--font-size-xxxs);
   white-space: pre-wrap;
   overflow-y: auto;
   overflow-wrap: anywhere; /* Wrap even without spaces */

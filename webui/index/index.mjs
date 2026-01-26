@@ -80,31 +80,36 @@ const openListOrError = input => {
   window.location.href = '/lists/'+formatted;
 };
 
+const eqsels = csels => ctr => Promise.all(csels.map(sel => eqs(sel)(ctr)));
+
+const qss = (sctr, schildren) => new Promise((res, rej) =>
+  qs(sctr).then(ctr => res(ctr, schildren.map(sc => eqs(sc)(ctr)))));
+
+const isEnterKeydown = e => e.keyCode === 13;
+const withEnterKeydown = f => e => isEnterKeydown(e) ? f(e) : null;
+
 const configureOpenList = () => {
-  qs('.ctr.open .input button').then(addListener('click', (btn, e) => {
-    closest('.input')(btn).then(eqs('input')).then(openListOrError);
-  }));
-  qs('.ctr.open .input input').then(addListener('keydown', (input, e) => {
-    if (e.keyCode === 13) { // Enter
-      openListOrError(input);
-    }
-  }));
-  qs('.ctr.open').then(ctr => eqs('.help')(ctr).then(oh =>
-    eqs('.formatted-input')(oh).then(fi =>
-      eqs('.check-digit-message')(oh).then(cdm =>
-        eqs('.input input')(ctr).then(input => {
-          const updateFormattedInput = () => {
-            fi.textContent = formatListId(input.value);
-            const [isValid, reason, vcd] = isValidListId(input.value);
-            if (reason === 'verhoeff') {
-              cdm.textContent = 'The last digit should be a '+vcd+'.';
-            }
-            u.setClassEnabled('valid', isValid)(fi);
-            u.setClassEnabled('hide', reason !== 'verhoeff')(cdm);
-          };
-          input.addEventListener('input', e => updateFormattedInput());
-          updateFormattedInput();
-        })))));
+  qs('.ctr.open').then(ctr =>
+    eqsels(['.input input', '.input button', '.help'])(ctr)
+      .then(([input, btn, help]) => {
+        btn.addEventListener('click', e => openListOrError(input));
+        input.addEventListener('keydown', withEnterKeydown(e => openListOrError(input)));
+        eqsels(['.formatted-input', '.check-digit-message'])(help)
+          .then(([fi, cdm]) => {
+            const updateFormattedInput = () => {
+              fi.textContent = formatListId(input.value);
+              const [isValid, reason, vcd] = isValidListId(input.value);
+              if (reason === 'verhoeff') {
+                cdm.textContent = 'The last digit should be a '+vcd+'.';
+              }
+              u.setClassEnabled('valid', isValid)(fi);
+              u.setClassEnabled('hide', reason !== 'verhoeff')(cdm);
+              btn.disabled = !isValid;
+            };
+            input.addEventListener('input', e => updateFormattedInput());
+            updateFormattedInput();
+          });
+      }));
 };
 
 const addCreateListener = () => {
