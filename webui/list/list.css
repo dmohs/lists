@@ -198,6 +198,9 @@ body.reordering .list-body {
 }
 body.reordering .list {
   margin-left: 0;
+  /* This margin-right allows just enough of the list to slip off the right-hand
+   side to prevent re-wrapping long items when reordering starts. */
+  margin-right: -1.5rem;
 }
 body.reordering .list-body .list-item .status {
   display: none;
