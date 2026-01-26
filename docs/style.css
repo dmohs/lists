@@ -26,6 +26,6 @@ p::before {
 p:has(img) {
   text-align: center;
 }
-img.to-do {
-  width: 300px;
+img {
+  max-width: 100%;
 }
