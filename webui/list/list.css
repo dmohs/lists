@@ -115,15 +115,23 @@
 
  */
 
+/* Prevents the textarea from pushing the content down when it shows up.
+ Added to all buttons so there are no jumps when switching modes. */
+.ctr.list-end button {
+  margin-bottom: 4px;
+}
+
 .add-root {
   margin-left: 2rem;
   scroll-margin-bottom: 2rem;
+  position: relative;
 }
 .add-root button {
   padding-left: 4rem;
   padding-right: 4rem;
-  /* Prevents the textarea from pushing the content down when it shows up. */
-  margin-bottom: 4px;
+}
+.add-root .help {
+  position: absolute; /* Prevents movement on transition */
 }
 
 body.adding-items .add-root button {
@@ -183,7 +191,7 @@ body.reordering .list {
 body.reordering .list-body .list-item .status {
   display: none;
 }
-body.reordering .list-body .add-root {
+body.reordering .add-root {
   visibility: hidden;
 }
 body.reordering .button-bar button.delete {
