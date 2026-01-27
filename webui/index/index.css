@@ -51,10 +51,3 @@ h2.page {
   margin-top: 3rem;
   border-bottom: 1px solid #657;
 }
-
-.ctr.blessing {
-  margin-top: 1rem;
-  /* border-top: 1px solid #657; */
-  font-size: calc(0.1rem * var(--scale));
-  white-space: pre-wrap;
-}
