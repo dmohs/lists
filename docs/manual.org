@@ -3,7 +3,6 @@
 #+html_doctype: html5
 #+html_head: <link rel="stylesheet" type="text/css" href="style.css">
 
-
 * Introduction
 
 Listful is a simple, carefully crafted application for creating and using lists.
@@ -20,9 +19,9 @@ I have made every effort to get Liseful as close to "just right" as I know how. 
 
 ** Support and Feedback
 
-If you have a question about Listful.cc, email [[mailto:support@listful.cc][support@listful.cc]] and we will try to answer it in a timely fashion.
+If you have a question about Listful.cc, email [[mailto:support@listful.cc][support@listful.cc]] and I will try to answer it in a timely fashion.
 
-We welcome feedback on the application itself as well as this manual. Each paragraph in this document is numbered to make it easy to reference the right section when providing feedback. Please email [[mailto:feedback@listful.cc][feedback@listful.cc]] with your suggestions, comments, and criticisms.
+I welcome feedback on the application itself as well as this manual. Each paragraph in this document is numbered to make it easy to reference the right section when providing feedback. Please email [[mailto:feedback@listful.cc][feedback@listful.cc]] with your suggestions, comments, and criticisms.
 
 * Overview
 
@@ -83,3 +82,33 @@ file:status-dot.png
 The Status Dot (upper right-hand corner, when visible) is an indicator for network operations. A successful operation produces a momentarily-visible green dot. A failed operation produces a red dot.
 
 A green dot generally means that any changes you have made have been saved to the server and are available on your other devices and/or whoever else has access to this list. A red dot generally means this is not the case due to a poor network connection, a bug in the code, etc.
+
+* Roadmap
+
+I intend to keep Listful's feature set as small as possible. It can be difficult to find the right balance between general utility and fit-for-purpose, and people have different tastes as to where the balance point falls.
+
+With that in mind, I believe the current version has enough utility to be useful to a broad audience, but I do not consider it finished. These are some of the upcoming changes I plan to make, roughly in order of priority. I am open to changing both this list and the priority of individual items in resposne to feedback.
+
+** Offline Usage
+
+It is technically feasible to make this work completely offline, saving state to the local device and then syncing with the server as soon as a network connection is available. I live in a somewhat rural area and am frequently without a cellular connection, so this will be a welcome addition.
+
+** Keyboard Shortcuts
+
+There are a minimal set of keyboard shortcuts defined for the application. Enter adds an item, Escape closes the input, etc. I'd like to make the entire application navigable with a keyboard, as I find this to be a pleasureable experience.
+
+** Pasting Multiple Lines
+
+List items can be composed of multiple lines. However, it could be useful to be able to quickly import several items, separated by newlines, by pasting a list directly into the Add Item input. How to handle the UI for this is not immediately obvious to me.
+
+** Read-Only Lists
+
+I'd like to be able to share a read-only list. I don't have a use in mind for this, I just want it. I think it could also be useful to mark a list as read-only if for no other purpose than to declutter the UI when it makes sense to do so.
+
+** Light Mode
+
+I built this application with what most would consider a "dark mode" theme, simply because I prefer it. Tastes differ and tastes change, so I plan to create a dark-text on light-background color scheme and allow switching between the two.
+
+** Specify the Input Type
+
+To open an existing list, the input control has an inputmode value of "numeric." This brings up a ten-key-style keyboard, which I find to be a monumental improvement over the normal Qwerty keyboard when I am attempting to enter a number. I suspect certain types of lists might be lists of numbers. If that were the case, the Add Item input should have the right inputmode.
