@@ -161,6 +161,14 @@ const configureAdvancedPanel = () => {
   }));
 };
 
+const rememberNavs = () => {
+  qs('#lists-container').then(u.addListener('click', (ctr, e) => {
+    if (e.target.matches('a')) {
+      sessionStorage.setItem('navFromIndex', 't');
+    }
+  }));
+};
+
 const main = () => {
   l.addListeners(() => {
     s.clearFailure();
@@ -177,13 +185,13 @@ const main = () => {
   configureOpenList();
   addCreateListener();
   configureAdvancedPanel();
+  rememberNavs();
 
   // Taking this out for now. Names should just come from local storage.
   // Visiting the list will set local storage.
   // fetchConfigs().then(u.lsPut('list-configs')).then(setListNames);
 
   document.documentElement.style.visibility = 'visible';
-
 };
 
 eh.installRootErrorHandler();

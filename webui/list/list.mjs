@@ -277,6 +277,19 @@ const postName = name => enqueuePromise(() =>
     .then(config => ({...config, name}))
     .then(c.lsPutConfig(listId)));
 
+const addIndexNavigationListener = () => {
+  // This prevents polluting the browser history with a bunch of lists and the
+  // index when all of them are on the index anyway.
+  qs('#title-bar a').then(u.addListener('click', (a, e) => {
+    if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      if (sessionStorage.getItem('navFromIndex')) {
+        e.preventDefault();
+        history.back();
+      }
+    }
+  }));
+};
+
 const addRenameListeners = () => {
   eqs('#title-bar')().then(tb => {
     const postNameAndExitRename = input => {
@@ -491,6 +504,7 @@ const main = () => {
   eqs('button.delete')().then(el => el.addEventListener('click', e =>
     deleteCheckedItems()));
 
+  addIndexNavigationListener();
   addRenameListeners();
   addReorderHandlers();
   addEditItemsHandlers();
