@@ -194,6 +194,10 @@ const main = () => {
   document.documentElement.style.visibility = 'visible';
 };
 
-eh.installRootErrorHandler();
+const handlePageshow = () => {
+  sessionStorage.removeItem('navFromIndex');
+};
 
+eh.installRootErrorHandler();
 window.addEventListener('load', main);
+window.addEventListener('pageshow', handlePageshow);

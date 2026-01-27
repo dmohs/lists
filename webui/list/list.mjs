@@ -543,6 +543,3 @@ const listId = window.location.pathname.split('/').slice(-1)[0];
 document.title = 'List '+listId;
 
 window.addEventListener('load', main);
-
-
-
