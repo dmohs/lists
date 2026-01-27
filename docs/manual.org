@@ -112,3 +112,7 @@ I built this application with what most would consider a "dark mode" theme, simp
 ** Specify the Input Type
 
 To open an existing list, the input control has an inputmode value of "numeric." This brings up a ten-key-style keyboard, which I find to be a monumental improvement over the normal Qwerty keyboard when I am attempting to enter a number. I suspect certain types of lists might be lists of numbers. If that were the case, the Add Item input should have the right inputmode.
+
+# Local Variables:
+# org-link-descriptive: nil
+# End:
