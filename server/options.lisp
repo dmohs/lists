@@ -10,7 +10,7 @@
 (defparameter *sqlite3-cmd* (list "toolbox" "run" "sqlite3"))
 (export '*sqlite3-cmd*)
 
-(defparameter *log-requests* nil)
+(defparameter *log-requests* t)
 (export '*log-requests*)
 
 (defparameter *thread-count* 1)

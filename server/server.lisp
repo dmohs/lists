@@ -217,8 +217,19 @@ Content-Length: 0\r\n\r\n")))
      (format t "~a~%" (lists.metrics:assemble-metrics report-interval-secs))
      (sleep report-interval-secs))))
 
+(defun client-addr->ip-addr (client-addr)
+  (make-ip-addr
+   :version (if (= 4 (length client-addr)) 4 6)
+   :addr (uint-from-buffer (* 8 (length client-addr)) client-addr 0)))
+
+(defun read-proxy-protocol-v2-to-ip-addr (stream)
+  (let* ((addr-info (read-proxy-protocol-v2 stream))
+         (src-addr (cdr (assoc :src-addr addr-info))))
+    (if (eq :ipv4 (car (assoc :proto addr-info)))
+        (make-ip-addr :version 4 :addr src-addr)
+        (make-ip-addr :version 6 :addr src-addr))))
+   
 (defun start-tcp-server (port &key proxy-protocol)
-  (declare (ignore proxy-protocol)) ; TODO
   (sb-thread:make-thread #'metrics:start-tick-loop :name "metrics")
   ;; (sb-thread:make-thread #'report-metrics :name "metrics reporting")
   (let ((socket (create-and-bind-tcp-socket port)))
@@ -226,19 +237,13 @@ Content-Length: 0\r\n\r\n")))
       (sb-thread:make-thread #'worker-loop :name (format nil "worker ~d" i)))
     (loop
      (multiple-value-bind (client-sock client-address) (socket-accept socket)
-       (declare (ignore client-address)) ; TODO
        (let* ((req-id (compute-request-id))
               (csstream (sock-make-stream client-sock))
               (client-ip
-               (let* ((addr-info (read-proxy-protocol-v2 csstream))
-                      (src-addr (cdr (assoc :src-addr addr-info))))
-                 (if (eq :ipv4 (car (assoc :proto addr-info)))
-                     (make-ip-addr :version 4 :addr src-addr)
-                     (make-ip-addr :version 6 :addr src-addr)))))
-               ;; (case proxy-protocol
-                 ;; ((nil) (ipv4-octets-to-string client-address))
-                 ;; (:v1 (cdr (assoc :src-addr (read-proxy-protocol-v1 csstream))))
-                 ;; (:v2 (cdr (assoc :src-addr (read-proxy-protocol-v2 csstream)))))))
+               (case proxy-protocol
+                 ((nil) (client-addr->ip-addr client-address))
+                 (:v1 (make-ip-addr :version 4 :addr 0))
+                 (:v2 (read-proxy-protocol-v2-to-ip-addr csstream)))))
          (if (not client-ip)
              (progn
                (format t "~a: Failed to find client IP~%" req-id)
