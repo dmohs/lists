@@ -115,4 +115,5 @@ To open an existing list, the input control has an inputmode value of "numeric."
 
 # Local Variables:
 # org-link-descriptive: nil
+# org-html-postamble: nil
 # End:
