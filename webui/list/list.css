@@ -4,49 +4,6 @@
   padding: var(--margin);
 }
 
-#title-bar a {
-  --vertical-padding: 0.2rem;
-  text-decoration: none;
-  display: inline-block;
-  padding: var(--vertical-padding) 0.1rem var(--vertical-padding) var(--margin);
-}
-@media (pointer: coarse) {
-  #title-bar a {
-    --vertical-padding: 0.3rem;
-  }
-}
-#title-bar .ctr.list-title {
-  flex: 1 1 auto;
-  padding: 0 2rem 0 0.1rem;
-  display: flex;
-}
-.ctr.list-title.renaming h1 {
-  display: none;
-}
-.ctr.list-title button.rename {
-  margin: -2px 0 -2px 0.5rem;
-  font-size: var(--font-size-xs);
-}
-.ctr.list-title button.rename:not(.show) {
-  display: none;
-}
-.ctr.list-title.renaming button.rename {
-  display: none;
-}
-#title-bar .ctr.list-title .ctr.rename {
-  flex: 1 1 auto;
-  display: flex;
-}
-#title-bar .ctr.list-title:not(.renaming) .ctr.rename {
-  display: none;
-}
-#title-bar .ctr.list-title .ctr.rename input {
-  flex: 1 1 auto;
-}
-#title-bar .ctr.list-title .ctr.rename button {
-  margin-left: 0.2rem;
-}
-
 .ctr.list-end {
   bottom: var(--margin);
 }
@@ -59,6 +16,61 @@
 /* And this must be the same but compensate for the border. */
 .ctr.list-end textarea {
   margin: calc(var(--margin) - 1px) 0;
+}
+
+/*
+
+Title Bar and Renaming the List
+
+*/
+
+#title-bar a {
+  --vertical-padding: 0.2rem;
+  text-decoration: none;
+  display: inline-block;
+  padding: var(--vertical-padding) 0.1rem var(--vertical-padding) var(--margin);
+  flex: 0 0 auto;
+}
+@media (pointer: coarse) {
+  #title-bar a {
+    --vertical-padding: 0.3rem;
+  }
+}
+#title-bar .ctr.list-title {
+  flex: 1 1 auto;
+  padding: 0 1rem 0 0.1rem;
+  display: flex;
+  align-items: center;
+}
+#title-bar.renaming h1 {
+  display: none;
+}
+#title-bar .ctr.rename-btn {
+  position: relative;
+}
+#title-bar button.rename {
+  font-size: var(--font-size-xs);
+  position: absolute;
+  top: var(--margin);
+  right: var(--margin);
+}
+#title-bar button.rename:not(.show) {
+  visibility: hidden;
+}
+#title-bar .ctr.list-title .ctr.rename {
+  flex: 1 1 auto;
+  display: flex;
+}
+#title-bar:not(.renaming) .ctr.list-title .ctr.rename {
+  display: none;
+}
+#title-bar.renaming a { display: none; }
+#title-bar.renaming .sep { display: none; }
+#title-bar .ctr.list-title .ctr.rename input {
+  flex: 1 1 auto;
+}
+#title-bar .ctr.list-title .ctr.rename button {
+  margin: 0 0.1rem;
 }
 
 /*

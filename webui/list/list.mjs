@@ -295,9 +295,8 @@ const addRenameListeners = () => {
     const postNameAndExitRename = input => {
       const name = input.value.trim();
       postName(name);
-      u.closest('.ctr.list-title')
-        .then(u.remClass('renaming'))
-        .then(eqs('h1')).then(h1 => h1.textContent = name);
+      tb.classList.remove('renaming');
+      eqs('h1')(tb).then(h1 => h1.textContent = name);
     };
 
     eqs('h1')(tb).then(el => el.addEventListener('click', e => {
@@ -309,7 +308,7 @@ const addRenameListeners = () => {
 
     eqs('button.rename')(tb).then(u.addListener('click', (btn, e) => {
       btn.classList.remove('show');
-      eqs('.ctr.list-title')(tb).then(u.addClass('renaming'));
+      tb.classList.add('renaming');
       eqs('.ctr.rename input')(tb).then(input => eqs('h1')(tb).then(h1 => {
         input.value = h1.textContent;
         input.select();
@@ -317,7 +316,7 @@ const addRenameListeners = () => {
     }));
 
     eqs('.ctr.rename button.cancel')(tb).then(u.addListener('click', (btn, e) =>
-      u.closest('.list-title')(btn).then(u.remClass('renaming'))));
+      tb.classList.remove('renaming')));
 
     eqs('.ctr.rename button.save')(tb).then(u.addListener('click', (btn, e) =>
       u.closest('.ctr.rename')(btn).then(eqs('input')).then(input =>
