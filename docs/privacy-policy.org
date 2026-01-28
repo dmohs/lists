@@ -1,0 +1,101 @@
+#+title: Listful.cc Privacy Policy
+
+#+html_doctype: html5
+
+Last updated: 2026-01-28
+
+This Privacy Policy describes how Listful ("the App") collects, uses, and protects your information.
+
+By using the App, you agree to the practices described here.
+
+** Information We Collect
+
+*** Information You Provide
+
+The App allows you to create and manage lists. Any content you enter (such as list items or titles) is stored so the App can function.
+
+The App does not require user accounts.
+
+Lists are accessed using randomly generated List IDs that cannot be reasonably guessed.
+
+*** Automatically Collected Information
+
+The App may collect limited technical information required for operation, such as:
+
+Device type and operating system
+
+App version
+
+Basic diagnostic or crash data
+
+This information is used only to maintain and improve the App.
+
+** How Your Information Is Used
+
+Your information is used solely to:
+
+Store and synchronize your lists
+
+Enable sharing between devices using List IDs
+
+Maintain app reliability and performance
+
+We do not sell, rent, or trade your data.
+
+** Sharing of Information
+
+Your data is not shared with third parties except:
+
+When required by law
+
+When necessary to operate the App (for example, hosting providers that store your lists)
+
+Service providers are only given access to what is necessary and are obligated to protect your data.
+
+** Data Storage and Security
+
+List data is stored on secure servers.
+
+Reasonable technical measures are used to protect your information, but no system can be guaranteed 100% secure.
+
+You are responsible for keeping your List IDs private. Anyone with a List ID can access that list.
+
+** Cookies and Tracking
+
+The App does not use advertising trackers.
+
+If accessed through a web interface, basic cookies or local storage may be used strictly for functionality.
+
+** Your Choices
+
+You may delete your lists at any time from within the App.
+
+Because there are no accounts, data is associated only with List IDs.
+
+If you lose a List ID, the associated data cannot be recovered.
+
+** Children’s Privacy
+
+The App is not intended for children under 13. We do not knowingly collect personal information from children.
+
+** External Links
+
+The App may link to external websites (such as documentation). This Privacy Policy does not apply to those sites.
+
+** Changes to This Policy
+
+This Privacy Policy may be updated from time to time.
+
+Changes will be posted here with an updated “Last updated” date.
+
+** Contact
+
+If you have questions about this Privacy Policy, contact:
+
+David Mohs \\
+[[mailto:support@listful.com][support@listful.com]]
+
+# Local Variables:
+# org-link-descriptive: nil
+# org-html-postamble: nil
+# End:

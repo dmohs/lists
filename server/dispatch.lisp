@@ -151,6 +151,8 @@
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
       ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
       ((string= "manual" root) (dispatch-manual req (cdr parts)))
+      ((string= "privacy-policy" root)
+       (dispatch-static req "../docs/privacy-policy.html"))
       ((string= "static" root) (dispatch-static req (string-join (cdr parts) "/")))
       ((string= "time" root) (finish-200-text req (http-date)))
       ((null root) (dispatch-static req "index/index.html"))
