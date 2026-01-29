@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "cc.listful.app",
+      "sha256_cert_fingerprints": [
+        "F0:0B:E6:03:FE:F3:5C:D8:8A:B5:88:1A:36:99:AE:DD:D8:97:2A:39:79:47:02:D8:E3:7B:99:EF:67:58:9E:84"
+      ]
+    }
+  }
+]

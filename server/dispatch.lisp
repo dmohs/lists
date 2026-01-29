@@ -135,6 +135,11 @@
                req
                (string-join (append '("../docs") path-parts) "/"))))))
 
+(defun dispatch-well-known (req path-parts)
+  (with-methods (req)
+    (:get (if (string= "assetlinks.json" (car path-parts))
+              (dispatch-static req "../android/assetlinks.json")
+              (finish-404-not-found req)))))
     
 (defun dispatch (req)
   (let* ((path (normalize-path (decode-url (req-path req))))
@@ -147,6 +152,7 @@
          (root (car parts)))
     ;; (format t "parts: ~s~%search: ~s~%" parts search)
     (cond
+      ((string= ".well-known" root) (dispatch-well-known req (cdr parts)))
       ((string= "api" root) (dispatch-api req (cdr parts) search))
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
       ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
