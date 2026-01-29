@@ -1,0 +1,9 @@
+#!/usr/bin/fish
+
+# Re-run in toolbox if not already
+if test -z $TOOLBOX_PATH
+  exec toolbox run (status filename) $argv
+end
+
+set -x ANDROID_HOME /opt/android-sdk
+exec ./gradle-9.3.0/bin/gradle $argv

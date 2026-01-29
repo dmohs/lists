@@ -1,0 +1,3 @@
+#!/usr/bin/fish
+
+exec ./gradle bundleRelease

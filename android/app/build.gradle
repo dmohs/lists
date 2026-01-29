@@ -3,26 +3,39 @@ plugins {
 }
 
 android {
-  compileSdk 34
+  compileSdk 36
 
   namespace "cc.listful.app"
 
   defaultConfig {
     applicationId "cc.listful.app"
     minSdk 24
-    targetSdk 34
-    versionCode 1
-    versionName "1.0"
+    targetSdk 36
+    versionCode 2026012901
+    versionName "0.1"
     compileOptions {
       sourceCompatibility JavaVersion.VERSION_17
       targetCompatibility JavaVersion.VERSION_17 
     }
   }
 
+  signingConfigs {
+    release {
+      storeFile file("listful.keystore")
+      storePassword RELEASE_STORE_PASSWORD
+      keyAlias "listfulkey"
+      keyPassword RELEASE_KEY_PASSWORD
+    }
+  }
+
   buildTypes {
     release {
+      signingConfig signingConfigs.release
       minifyEnabled false
     }
   }
+
 }
 
+dependencies {
+}
