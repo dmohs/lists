@@ -281,6 +281,7 @@
     ((string-ends-with-p pathname ".ico") "image/x-icon")
     ((string-ends-with-p pathname ".html") "text/html")
     ((string-ends-with-p pathname ".svg") "image/svg+xml")
+    ((string-ends-with-p pathname ".json") "application/json")
     (t "text/plain")))
 (export 'content-type-from-ext)
 

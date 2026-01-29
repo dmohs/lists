@@ -23,6 +23,8 @@ WORKDIR /app
 COPY --chown=app:app server/ ./server/
 COPY --chown=app:app webui/ ./webui/
 COPY --chown=app:app docs/ ./docs/
+RUN mkdir /app/android
+COPY --chown=app:app android/assetlinks.json ./android/
 
 WORKDIR /app/server
 
