@@ -6,4 +6,4 @@ if test -z $TOOLBOX_PATH
 end
 
 set -x ANDROID_HOME /opt/android-sdk
-exec ./gradle-9.3.0/bin/gradle $argv
+exec ./gradle-9.*/bin/gradle $argv
