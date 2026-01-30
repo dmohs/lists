@@ -16,8 +16,8 @@ android {
     applicationId "cc.listful.app"
     minSdk 24
     targetSdk 36
-    versionCode 2026012904
-    versionName "0.3"
+    versionCode 2026013001
+    versionName "0.4"
   }
 
   signingConfigs {
