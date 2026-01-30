@@ -4,6 +4,7 @@ android/app/build/*
 android/app/gradle.properties
 android/app/listful.keystore
 android/build/*
+android/local.properties
 android/gradle-9.*/*
 server/.challenge-secret.txt
 server/data/*
