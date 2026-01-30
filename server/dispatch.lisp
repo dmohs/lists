@@ -155,7 +155,7 @@
       ((string= ".well-known" root) (dispatch-well-known req (cdr parts)))
       ((string= "api" root) (dispatch-api req (cdr parts) search))
       ((string= "lists" root) (dispatch-lists-endpoints req (cdr parts)))
-      ((string= "favicon.ico" root) (dispatch-static req "common/favicon/favicon.ico"))
+      ((string= "favicon.ico" root) (dispatch-static req "common/favicon.ico"))
       ((string= "manual" root) (dispatch-manual req (cdr parts)))
       ((string= "privacy-policy" root)
        (dispatch-static req "../docs/privacy-policy.html"))
