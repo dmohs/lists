@@ -7,16 +7,17 @@ android {
 
   namespace "cc.listful.app"
 
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17 
+  }
+
   defaultConfig {
     applicationId "cc.listful.app"
     minSdk 24
     targetSdk 36
-    versionCode 2026012901
-    versionName "0.1"
-    compileOptions {
-      sourceCompatibility JavaVersion.VERSION_17
-      targetCompatibility JavaVersion.VERSION_17 
-    }
+    versionCode 2026012904
+    versionName "0.3"
   }
 
   signingConfigs {
@@ -29,6 +30,10 @@ android {
   }
 
   buildTypes {
+    debug {
+      signingConfig signingConfigs.release
+    }
+
     release {
       signingConfig signingConfigs.release
       minifyEnabled false

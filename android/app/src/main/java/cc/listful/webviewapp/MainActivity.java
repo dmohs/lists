@@ -51,7 +51,13 @@ public class MainActivity extends Activity {
 
     setContentView(layout);
 
-    webView.loadUrl(START_URL);
+    Uri uri = getIntent().getData();
+    if (uri != null) {
+      if (!maybeBrowseUri(webView, uri))
+        webView.loadUrl(uri.toString());
+    } else {
+      webView.loadUrl(START_URL);
+    }
   }
 
   @Override
@@ -63,10 +69,25 @@ public class MainActivity extends Activity {
     }
   }
 
+  @Override
+  protected void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+
+    Uri uri = intent.getData();
+    if (uri != null) {
+      if (!maybeBrowseUri(webView, uri))
+        webView.loadUrl(uri.toString());
+      }
+  }
+
   private boolean maybeBrowseUri(WebView view, Uri uri) {
-    if ("/manual/".equals(uri.getPath())) {
+    String path = uri.getPath();
+
+    if (path != null && path.startsWith("/manual")) {
       Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-      view.getContext().startActivity(intent);
+      intent.addCategory(Intent.CATEGORY_BROWSABLE);
+      intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      view.getContext().startActivity(Intent.createChooser(intent, "Open with"));
       return true;
     }
     return false;
