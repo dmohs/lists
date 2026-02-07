@@ -208,11 +208,24 @@ const sizeToFit = sizeToFitRoot =>
           ta.style.setProperty('--mirror-height', Math.ceil(rect.height) + 'px');
         }));
 
+const handleNewlineInsertion = (e) => {
+  const el = e.target;
+  const pos = el.selectionStart;
+  if (pos === 0) {
+    return false;
+  }
+  if (el.value[pos - 1] === '\\') {
+    el.value = el.value.slice(0, pos - 1) + el.value.slice(pos);
+    el.selectionStart = el.selectionEnd = pos - 1;
+    // Event propagation should now add the newline.
+    return true;
+  }
+  return false;
+};
+
 const withNewlinesAndEscapes = (e, onEnter, onEscape) => {
   if (e.keyCode === 13) { // Enter
-    if (e.target.value.endsWith('\\')) {
-      e.target.value = e.target.value.slice(0, -1);
-      // Event propagation should now add the newline.
+    if (handleNewlineInsertion(e, onEnter)) {
       u.delay(0).then(() => sizeToFit(e.target.parentElement));
     } else {
       onEnter(e);
