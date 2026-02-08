@@ -4,8 +4,12 @@
       (:use :cl :lists.metrics :lists.req :lists.utils))))
 (in-package :lists.http)
 
+(defun http-write-seq (stream seq)
+  (write-sequence seq stream))
+(export 'http-write-seq)
+
 (defun http-write-str (stream str)
-  (write-sequence (sb-ext:string-to-octets str :external-format :utf-8) stream))
+  (write-sequence (str->octets str) stream))
 (export 'http-write-str)
 
 (defun http-write-ln (stream str)
@@ -101,14 +105,15 @@
 (export 'h-end)
 
 (defun finish-200-text (req body)
-  (req-log req "200 OK (~a bytes [text/plain])" (length body))
-  (->! (req-stream req) respond-200-ok
-       h-text/plain
-       (h-content-length (length body))
-       h-close
-       h-end
-       (http-write-str body)
-       finish-output))
+  (let ((octets (str->octets body)))
+    (req-log req "200 OK (~a bytes [text/plain])" (length octets))
+    (->! (req-stream req) respond-200-ok
+         h-text/plain
+         (h-content-length (length octets))
+         h-close
+         h-end
+         (http-write-seq octets)
+         finish-output)))
 (export 'finish-200-text)
 
 (defun finish-201-created (req)
@@ -130,121 +135,125 @@
 
 (defun finish-400-bad-request (req message)
   (req-log req "400 Bad request: ~a" message)
-  (->! (req-stream req) respond-400-bad-request
-       h-text/plain
-       (h-content-length (length message))
-       h-close
-       h-end
-       (http-write-str message)
-       finish-output))
+  (let ((octets (str->octets message)))
+    (->! (req-stream req) respond-400-bad-request
+         h-text/plain
+         (h-content-length (length octets))
+         h-close
+         h-end
+         (http-write-seq octets)
+         finish-output)))
 (export 'finish-400-bad-request)
 
 (defun finish-401-unauthorized (req &key code (message "Unauthorized"))
   (req-log req "401 ~a (~a)" message code)
-  (flet ((maybe-code (s) (when code (h-error-code s code))))
-    (->! (req-stream req) respond-401-unauthorized
-         h-text/plain
-         (h-content-length (length message))
-         maybe-code
-         h-close
-         h-end
-         (http-write-str message)
-         finish-output)))
+  (let ((octets (str->octets message)))
+    (flet ((maybe-code (s) (when code (h-error-code s code))))
+      (->! (req-stream req) respond-401-unauthorized
+           h-text/plain
+           (h-content-length (length octets))
+           maybe-code
+           h-close
+           h-end
+           (http-write-seq octets)
+           finish-output))))
 (export 'finish-401-unauthorized)
 
 (defun finish-404-not-found (req)
   (req-log req "404 Not found")
-  (let ((body "Not found"))
+  (let ((octets (str->octets "Not found")))
     (->! (req-stream req)
-	 respond-404-not-found
-	 h-text/plain
-	 (h-content-length (length body))
-	 h-close
-	 h-end
-	 (http-write-str body)
-	 finish-output)))
+         respond-404-not-found
+         h-text/plain
+         (h-content-length (length octets))
+         h-close
+         h-end
+         (http-write-seq octets)
+         finish-output)))
 (export 'finish-404-not-found)
 
 (defun finish-405-method-not-allowed (req methods)
   (req-log req "405 Method Not Allowed")
-  (let ((body "Method not allowed")
-        (allowed-methods (string-join (mapcar #'symbol-name methods) ", ")))
+  (let* ((octets (str->octets "Method not allowed"))
+         (allowed-methods (string-join (mapcar #'symbol-name methods) ", ")))
     (->! (req-stream req)
-	 respond-405-method-not-allowed
-	 h-text/plain
-	 (h-content-length (length body))
-   (h-allow allowed-methods)
-	 h-close
-	 h-end
-	 (http-write-str body)
+         respond-405-method-not-allowed
+         h-text/plain
+         (h-content-length (length octets))
+         (h-allow allowed-methods)
+         h-close
+         h-end
+         (http-write-seq octets)
 	 finish-output)))
 (export 'finish-405-method-not-allowed)
 
 (defun finish-408-request-timeout (req seconds-waited)
   (count! +response-408+)
   (req-log req "408 Request Timeout")
-  (let ((body (format nil "Request timed out after ~a seconds."
-                      seconds-waited)))
+  (let ((octets (str->octets (format nil "Request timed out after ~a seconds."
+                                     seconds-waited))))
     (->! (req-stream req)
          (http-respond 408 "Request Timeout")
          h-text/plain
-         (h-content-length (length body))
+         (h-content-length (length octets))
          h-close
          h-end
-         (http-write-str body)
+         (http-write-seq octets)
          finish-output)))
 (export 'finish-408-request-timeout)
 
 (defun finish-411-length-required (req)
   (count! +response-411+)
   (req-log req "411 Length Required")
-  (let ((body "Missing or invalid Content-Length header."))
+  (let ((octets (str->octets "Missing or invalid Content-Length header.")))
     (->! (req-stream req)
          (http-respond 411 "Length Required")
          h-text/plain
-         (h-content-length (length body))
+         (h-content-length (length octets))
          h-close
          h-end
-         (http-write-str body)
+         (http-write-seq octets)
          finish-output)))
 (export 'finish-411-length-required)
 
 (defun finish-413-content-too-large (req max-allowed-bytes)
   (count! +response-413+)
   (req-log req "413 Content Too Large")
-  (let ((body (format nil "Request body too large. Maximum size is ~a bytes."
-                      max-allowed-bytes)))
+  (let ((octets (str->octets
+                 (format nil "Request body too large. Maximum size is ~a bytes."
+                         max-allowed-bytes))))
     (->! (req-stream req)
          (http-respond 413 "Content Too Large")
          h-text/plain
-         (h-content-length (length body))
+         (h-content-length (length octets))
          h-close
          h-end
-         (http-write-str body)
+         (http-write-seq octets)
          finish-output)))
 (export 'finish-413-content-too-large)
 
 (defun finish-500-internal-server-error (stream)
-  (let ((body "Server error. Sorry about that."))
+  (let ((octets (str->octets "Server error. Sorry about that.")))
     (->! stream
-	 respond-500-internal-server-error
-	 h-text/plain
-	 (h-content-length (length body))
-	 h-close
-	 h-end
-	 (http-write-str body)
-	 finish-output)))
+         respond-500-internal-server-error
+         h-text/plain
+         (h-content-length (length octets))
+         h-close
+         h-end
+         (http-write-seq octets)
+         finish-output)))
 (export 'finish-500-internal-server-error)
 
 (defun finish-http-stream (req &key (status #'respond-200-ok)
                                     body encode)
-  (let ((body (case encode
-                (:json (json-encode body))
-                (:lisp (with-output-to-string (s)
-                         (pprint body s)
-                         (write-char #\Newline s)))
-                (t body))))
-    (req-log req "~a ~a (~a bytes)" status encode (length body))
+  (let* ((body (case encode
+                 (:json (json-encode body))
+                 (:lisp (with-output-to-string (s)
+                          (pprint body s)
+                          (write-char #\Newline s)))
+                 (t body)))
+         (octets (when body (str->octets body))))
+    (req-log req "~a ~a (~a bytes)" status encode (length octets))
     (flet ((finish-status (s) (funcall status s))
            (maybe-content-type (s)
              (when body
@@ -254,10 +263,10 @@
                  (t (h-text/plain s)))))
            (maybe-content-length (s)
              (when body
-               (h-content-length s (length body))))
+               (h-content-length s (length octets))))
            (maybe-write-body (s)
              (when body
-               (http-write-str s body))))
+               (http-write-seq s octets))))
       (->! (req-stream req)
            finish-status
            maybe-content-type

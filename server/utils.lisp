@@ -274,3 +274,7 @@
           (yason:*list-encoder* #'yason:encode-alist))
       (yason:encode x))))
 (export 'json-encode)
+
+(defun str->octets (str)
+  (sb-ext:string-to-octets str :external-format :utf-8))
+(export 'str->octets)
