@@ -77,7 +77,7 @@
               (handler-bind
                   ((serious-condition
                     (lambda (e)
-                      (when *log-requests*
+                      (when *stack-traces*
                         (format t "~a: ERROR>>>>>~%" req-id)
                         (princ e)
                         (terpri *standard-output*)
@@ -85,7 +85,7 @@
                         (finish-output *standard-output*)))))
                 (lists.dispatch:handle-request req-id stream))
             (serious-condition ()
-              (when *log-requests*
+              (when *stack-traces*
                 (format t "~a: <<<<<ERROR. See stack trace.~%" req-id))
               (lists.http:finish-500-internal-server-error stream)))
        (close stream)))))

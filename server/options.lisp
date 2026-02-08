@@ -13,5 +13,8 @@
 (defparameter *log-requests* t)
 (export '*log-requests*)
 
+(defparameter *stack-traces* t)
+(export '*stack-traces*)
+
 (defparameter *thread-count* 1)
 (export '*thread-count*)
