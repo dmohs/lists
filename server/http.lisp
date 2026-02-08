@@ -5,12 +5,7 @@
 (in-package :lists.http)
 
 (defun http-write-str (stream str)
-  "Chat GPT."
-  (let* ((len (length str))
-         (buf (make-array len :element-type '(unsigned-byte 8))))
-    (dotimes (i len)
-      (setf (aref buf i) (char-code (char str i))))
-    (write-sequence buf stream)))
+  (write-sequence (sb-ext:string-to-octets str :external-format :utf-8) stream))
 (export 'http-write-str)
 
 (defun http-write-ln (stream str)
