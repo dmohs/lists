@@ -1,3 +1,5 @@
+import {Box, Either, Task} from './boxeithertask.mjs';
+
 export const isString = s => {
   return (typeof s === 'string' || s instanceof String);
 };
@@ -56,6 +58,17 @@ export const lsPut = k => v => new Promise((res, rej) => {
   res(v);
 });
 
+//
+// ** DOM Utils
+//
+
+export const dqsels = sels => Box.of(sels.map(sel => document.querySelector(sel)));
+export const dqsel = sel => dqsels([sel]).map(([el]) => el);
+export const eqsels =
+  (parent, sels) => Box.of(sels.map(sel => parent.querySelector(sel)));
+export const eqsel = (parent, sel) => eqsels(parent, [sel]).map(([el]) => el);
+export const dqselall = sel => [...document.querySelectorAll(sel)];
+
 export const eqs = s => parent_ => new Promise((res, rej) => {
   const parent = parent_ ?? document;
   const el = parent.querySelector(s);
@@ -83,10 +96,6 @@ export const qid = id => new Promise((res, rej) => {
   if (el === null) { rej(new Error('No element found with ID \''+id+'\'')); }
   res(el);
 });
-
-export const eqsels = (csels) => ctr => new Promise((res, rej) =>
-  Promise.all(csels.map(sel => eqs(sel)(ctr)))
-    .then(els => res(els)).catch(rej));
 
 export const addClass = className => el => { el.classList.add(className); return el; };
 export const remClass = className => el => { el.classList.remove(className); return el; };

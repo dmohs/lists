@@ -8,3 +8,4 @@ android/local.properties
 android/gradle-9.*/*
 server/.challenge-secret.txt
 server/data/*
+webui/fontawesome

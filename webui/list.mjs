@@ -1,11 +1,11 @@
-import * as eh from '../common/error-handling.mjs';
-import * as ch from '../common/challenge.mjs';
-import * as c from '../common/common.mjs';
-import {log} from '../common/log.mjs';
-import * as l from '../common/log.mjs';
-import * as s from '../common/status.mjs';
-import {isString, qid, qs, qsa, eqs, eqsa, closest, eqsels} from '../common/utils.mjs';
-import * as u from '../common/utils.mjs';
+import * as eh from './error-handling.mjs';
+import * as ch from './challenge.mjs';
+import * as c from './common.mjs';
+import {log} from './log.mjs';
+import * as l from './log.mjs';
+import * as s from './status.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, closest, dqsels, eqsels} from './utils.mjs';
+import * as u from './utils.mjs';
 
 const gap = 1_000_000_000;
 let pow = null;
@@ -377,8 +377,8 @@ const addReorderItemButtonHandlers = () => {
 
 const addReorderHandlers = () => {
 
-  eqsels(['.button-bar button.reorder', '.spacer.top', '.ctr.reorder-done button'])()
-    .then(([startBtn, spacer, endBtn]) => {
+  dqsels(['.button-bar button.reorder', '.spacer.top', '.ctr.reorder-done button'])
+    .map(([startBtn, spacer, endBtn]) => {
       startBtn.addEventListener('click', e => {
         startBtn.disabled = true;
         // Adding the "reordering" class to the body will grow the spacer, which will

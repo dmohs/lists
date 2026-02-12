@@ -7,7 +7,6 @@
   background: rgba(34, 34, 34, 0.6);
   font-size: var(--font-size-xxs);
   border-bottom: 1px solid #555;
-  display: flex;
   align-items: center;
 }
 h1,h2 {
@@ -19,9 +18,9 @@ h1,h2 {
 }
 
 #status {
-  position: absolute;
-  top: var(--margin);
-  right: var(--margin);
+  position: relative;
+  top: -0.2rem;
+  margin-left: 0.2rem;
   height: 0.5rem;
   width: 0.5rem;
   border-radius: 5px;

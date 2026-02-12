@@ -1,6 +1,6 @@
-import {log} from '../common/log.mjs';
-import {isString, eqs, qid, qs, qsa} from '../common/utils.mjs';
-import * as u from '../common/utils.mjs';
+import {log} from './log.mjs';
+import {isString, eqs, qid, qs, qsa} from './utils.mjs';
+import * as u from './utils.mjs';
 
 const statusTicIntervalMs = 40;
 

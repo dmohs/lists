@@ -11,9 +11,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap">
-    <link rel="stylesheet" href="/static/common/root.css">
-    <link rel="stylesheet" href="/static/common/common.css">
-    <link rel="stylesheet" href="/static/list/list.css">
+    <link rel="stylesheet" href="/static/root.css">
+    <link rel="stylesheet" href="/static/common.css">
+    <link rel="stylesheet" href="/static/list.css">
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" style="display: none;">
@@ -102,7 +102,8 @@
       <button class="clear">Clear Log</button>
     </div>
     <div class="spacer bottom"></div>
-    <div id="title-bar"> <!-- Low in the DOM so it is on top without z-index. -->
+    <!-- Low in the DOM so it is on top without z-index. -->
+    <div id="title-bar" class="flex">
       <a href="/">&lt;-lists</a><span class="sep"> / </span>
       <div class="ctr list-title">
         <h1 id="list-title"></h1>
@@ -115,6 +116,6 @@
       <button class="rename">Rename</button>
       <div id="status"></div>
     </div>
-    <script src="/static/list/list.mjs" type="module"></script>
+    <script src="/static/list.mjs" type="module"></script>
   </body>
 </html>

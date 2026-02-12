@@ -1,13 +1,14 @@
-import * as eh from '../common/error-handling.mjs';
-import * as ch from '../common/challenge.mjs';
-import * as c from '../common/common.mjs';
-import {log} from '../common/log.mjs';
-import * as l from '../common/log.mjs';
-import * as s from '../common/status.mjs';
-import {isString, qid, qs, qsa, eqs, eqsa, addListener, closest}
-from '../common/utils.mjs';
-import * as u from '../common/utils.mjs';
-import * as verhoeff from '../common/verhoeff.mjs';
+import {tfetch} from './api.mjs';
+import * as eh from './error-handling.mjs';
+import * as ch from './challenge.mjs';
+import * as c from './common.mjs';
+import {log} from './log.mjs';
+import * as l from './log.mjs';
+import * as s from './status.mjs';
+import {isString, dqsel, dqsels, eqsel, eqsels, qid, qs, qsa, eqs, eqsa, addListener, closest}
+from './utils.mjs';
+import * as u from './utils.mjs';
+import * as verhoeff from './verhoeff.mjs';
 
 const loadLists = () => {
   qs('#lists-container ul').then(ctr => {
@@ -81,8 +82,6 @@ const openListOrError = input => {
   window.location.href = '/lists/'+formatted;
 };
 
-const eqsels = csels => ctr => Promise.all(csels.map(sel => eqs(sel)(ctr)));
-
 const qss = (sctr, schildren) => new Promise((res, rej) =>
   qs(sctr).then(ctr => res(ctr, schildren.map(sc => eqs(sc)(ctr)))));
 
@@ -91,12 +90,11 @@ const withEnterKeydown = f => e => isEnterKeydown(e) ? f(e) : null;
 
 const configureOpenList = () => {
   qs('.ctr.open').then(ctr =>
-    eqsels(['.input input', '.input button', '.help'])(ctr)
-      .then(([input, btn, help]) => {
+    eqsels(ctr, ['.input input', '.input button', '.help'])
+      .map(([input, btn, help]) => {
         btn.addEventListener('click', e => openListOrError(input));
         input.addEventListener('keydown', withEnterKeydown(e => openListOrError(input)));
-        eqsels(['.formatted-input', '.check-digit-message'])(help)
-          .then(([fi, cdm]) => {
+        eqsels(help, ['.formatted-input', '.check-digit-message']).map(([fi, cdm]) => {
             const updateFormattedInput = () => {
               fi.textContent = formatListId(input.value);
               const [isValid, reason, vcd] = isValidListId(input.value);
@@ -169,6 +167,80 @@ const rememberNavs = () => {
   }));
 };
 
+const addSignInListeners = () => {
+  dqsels(['#title-bar .ctr.user-status', '.dialog.sign-in', '.dialog.sign-out'])
+    .map(([us, dialogSignIn, dialogSignOut]) => {
+      tfetch('/api/session').fork(
+        r => null, // No session.
+        r => us.classList.add('signed-in')
+      );
+      eqsels(dialogSignIn, ['input.username','input.password'
+                            ,'button.cancel','button.sign-in', '.ctr.error'])
+        .map(([inputUsername,inputPassword,btnCancel,btnSignIn,ctrError]) => {
+          const maybeToggleSignInButton = () => {
+            btnSignIn.disabled = inputUsername.value.trim() === ''
+              || inputPassword.value === '';
+            ctrError.classList.remove('show');
+          };
+          eqsels(us, ['.signed-out','.signed-in']).map(([signedOut,signedIn]) => {
+            signedOut.addEventListener('click', e => {
+              document.body.classList.add('signing-in');
+              maybeToggleSignInButton();
+              inputUsername.focus();
+            });
+            signedIn.addEventListener('click', e => {
+              document.body.classList.add('signing-out');
+            });
+          });
+          btnCancel.addEventListener('click', e =>
+            document.body.classList.remove('signing-in'));
+          btnSignIn.addEventListener('click', e => {
+            const username = inputUsername.value.trim();
+            const password = inputPassword.value;
+            tfetch(`/api/usernames/${username}/sessions`, {
+              method: 'POST', credentials: 'include', body: JSON.stringify({password})
+            }).fork(
+              r => {
+                ctrError.textContent = r.bodyText;
+                ctrError.classList.add('show');
+              },
+              r => {
+                document.body.classList.remove('signing-in');
+                us.classList.add('signed-in');
+              });
+          });
+          inputUsername.addEventListener('input', e => maybeToggleSignInButton());
+          inputPassword.addEventListener('input', e => maybeToggleSignInButton());
+        });
+      eqsels(dialogSignOut, ['button.save-lists','button.close','button.sign-out'])
+        .map(([btnSaveLists,btnClose,btnSignOut]) => {
+          btnSaveLists.addEventListener('click', e => {
+            c.lsGetListIds().then(ids =>
+              tfetch('/api/session/lists', {
+                method: 'POST',
+                credentials: 'include',
+                body: JSON.stringify(ids)
+              }).fquiet());
+          });
+          btnClose.addEventListener('click', e => {
+            document.body.classList.remove('signing-out');
+          });
+          btnSignOut.addEventListener('click', e => {
+            tfetch('/api/session', {
+              method: 'DELETE',
+              credentials: 'include'
+            }).fork(
+              console.error,
+              r => {
+                document.body.classList.remove('signing-out');
+                us.classList.remove('signed-in');
+              }
+            );
+          });
+        });
+    });
+};
+
 const main = () => {
   l.addListeners(() => {
     s.clearFailure();
@@ -186,6 +258,7 @@ const main = () => {
   addCreateListener();
   configureAdvancedPanel();
   rememberNavs();
+  addSignInListeners();
 
   // Taking this out for now. Names should just come from local storage.
   // Visiting the list will set local storage.

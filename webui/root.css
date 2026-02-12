@@ -59,6 +59,11 @@ input, button, textarea, select {
   min-width: 2rem;
 }
 
+.flex {
+  display: flex;
+}
+
+/* Deprecated */
 .hidden {
   display: none;
 }

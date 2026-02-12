@@ -1,4 +1,8 @@
 
+#status {
+  margin-right: var(--margin);
+}
+
 #not-found {
   margin-top: 1rem;
   padding: var(--margin);

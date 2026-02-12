@@ -1,5 +1,5 @@
 import {log} from './log.mjs';
-import {isString, qid, qs, qsa, eqs, eqsa, closest} from '../common/utils.mjs';
+import {isString, qid, qs, qsa, eqs, eqsa, closest} from './utils.mjs';
 import * as u from './utils.mjs';
 
 const maxAttemptCount = 1_000;

@@ -11,9 +11,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&display=swap">
-    <link rel="stylesheet" href="/static/common/root.css">
-    <link rel="stylesheet" href="/static/common/common.css">
-    <link rel="stylesheet" href="/static/index/index.css">
+    <link rel="stylesheet" href="/static/root.css">
+    <link rel="stylesheet" href="/static/common.css">
+    <link rel="stylesheet" href="/static/index.css">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="/static/fontawesome/css/fontawesome.min.css">
+    <link rel="stylesheet" href="/static/fontawesome/css/regular.min.css">
+    <link rel="stylesheet" href="/static/fontawesome/css/solid.min.css">
   </head>
   <body>
     <div class="top-padding"></div> <!-- Padding for title bar -->
@@ -62,10 +67,55 @@
     <ul class="ctr manual">
       <li><a href="/manual/">Listful.cc Manual</a></li>
     </ul>
-    <div id="title-bar"> <!-- Low in the DOM so it is on top without z-index. -->
-      <h1>Lists</h1>
+    <!-- Low in the DOM so it is on top without z-index. -->
+    <div id="title-bar" class="flex">
+      <div class="ctr title">
+        <h1>Lists</h1>
+      </div>
+      <div class="ctr user-status">
+        <span class="signed-in">
+          <i class="fa-solid fa-user"></i>✓
+        </span>
+        <span class="signed-out">
+          <i class="fa-regular fa-user"></i>?
+        </span>
+      </div>
       <div id="status"></div>
     </div>
-    <script src="/static/index/index.mjs" type="module"></script>
+    <template class="cover">
+      <div class="cover"></div>
+    </template>
+    <div class="cover sign-in"></div>
+    <div class="overlay sign-in flex">
+      <div class="dialog sign-in">
+        <div>
+          <h2>Sign In</h2>
+        </div>
+        <div>
+          <input class="username" type="text" placeholder="Username">
+        </div>
+        <div>
+          <input class="password" type="password" placeholder="Password">
+        </div>
+        <div class="buttons flex">
+          <button class="cancel">Cancel</button>
+          <button class="sign-in">Sign In</button>
+        </div>
+        <div class="ctr error">
+        </div>
+      </div>
+    </div>
+    <div class="overlay sign-out flex">
+      <div class="dialog sign-out">
+        <div>
+          <button class="save-lists">Save Lists to Account</button>
+        </div>
+        <div class="buttons flex">
+          <button class="close">Close</button>
+          <button class="sign-out">Sign Out</button>
+        </div>
+      </div>
+    </div>
+    <script src="/static/index.mjs" type="module"></script>
   </body>
 </html>
