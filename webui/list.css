@@ -113,10 +113,11 @@ Title Bar and Renaming the List
   text-align: center;
   font-size: 2.1rem;
   line-height: 0;
+  pointer-events: none;
 }
 
 .list .list-item.unchecked .status .check {
-  display: none;
+  visibility: hidden;
 }
 
 .list .list-item.checked .label {
