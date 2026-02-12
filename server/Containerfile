@@ -1,6 +1,6 @@
 FROM registry.fedoraproject.org/fedora:42
 
-RUN dnf -y install sbcl sqlite3 \
+RUN dnf -y install argon2 sbcl sqlite3 \
   && dnf -y clean all
 
 RUN useradd -r -u 10001 -m -d /home/app app
@@ -14,6 +14,7 @@ RUN curl -O https://beta.quicklisp.org/quicklisp.lisp \
   && rm quicklisp.lisp
 
 # Preload dependencies
+git clone https://github.com/qot-ai/cl-argon2
 COPY --chown=app:app server/deps.lisp .
 RUN sbcl --noinform --non-interactive --load deps.lisp \
   && rm deps.lisp

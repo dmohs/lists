@@ -18,6 +18,8 @@
 
 (defmacro with-open-list-db ((db list-id) &body body)
   `(sqlite:with-open-database (,db (db-path ,list-id))
+     (sqlite:execute-non-query ,db "pragma synchronous = NORMAL")
+     (sqlite:execute-non-query ,db "pragma foreign_keys = ON")
      ,@body))
 (export 'with-open-list-db)
 

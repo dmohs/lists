@@ -39,6 +39,11 @@
   (http-respond stream 201 "Created"))
 (export 'respond-201-created)
 
+(defun respond-204-no-content (stream)
+  (count! +response-204+)
+  (http-respond stream 204 "No Content"))
+(export 'respond-204-no-content)
+
 (defun respond-301-moved-permanently (stream)
   (count! +response-301+)
   (http-respond stream 301 "Moved Permanently"))
@@ -103,6 +108,14 @@
 (defun h-end (stream)
   (http-write-ln stream ""))
 (export 'h-end)
+
+(defun finish-200-ok (req)
+  (req-log req "200 OK")
+  (->! (req-stream req) respond-200-ok
+       h-close
+       h-end
+       finish-output))
+(export 'finish-200-ok)
 
 (defun finish-200-text (req body)
   (let ((octets (str->octets body)))

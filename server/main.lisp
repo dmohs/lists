@@ -8,6 +8,7 @@
 (load "http.lisp")
 (load "challenge.lisp")
 (load "list.lisp")
+(load "accounts.lisp")
 (load "dispatch.lisp")
 (load "server.lisp")
 (load "commands.lisp")
