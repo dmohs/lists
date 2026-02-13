@@ -220,7 +220,9 @@ const addSignInListeners = () => {
                 method: 'POST',
                 credentials: 'include',
                 body: JSON.stringify(ids)
-              }).fquiet());
+              }).chainFromP(r => r.json())
+                .map(c.lsPutListIds())
+                .fquiet());
           });
           btnClose.addEventListener('click', e => {
             document.body.classList.remove('signing-out');

@@ -8,6 +8,9 @@
   display: inline-block;
 }
 
+.ctr.user-status {
+  cursor: default;
+}
 .ctr.user-status:not(.signed-in) .signed-in {
   display: none;
 }
