@@ -14,7 +14,7 @@ RUN curl -O https://beta.quicklisp.org/quicklisp.lisp \
   && rm quicklisp.lisp
 
 # Preload dependencies
-git clone https://github.com/qot-ai/cl-argon2
+COPY --chown=app:app server/cl-argon2/ ./quicklisp/local-projects/cl-argon2/
 COPY --chown=app:app server/deps.lisp .
 RUN sbcl --noinform --non-interactive --load deps.lisp \
   && rm deps.lisp
