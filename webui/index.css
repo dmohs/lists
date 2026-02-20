@@ -1,3 +1,7 @@
+ul {
+  padding-left: 1rem;
+}
+
 #title-bar {
   padding: 0.2rem var(--margin);
 }
@@ -20,10 +24,12 @@
 
 #lists-container ul {
   font-size: calc(0.9rem * var(--scale));
-  padding-left: 1rem;
 }
 #lists-container ul a {
   text-decoration: none;
+}
+#lists-container ul li {
+  margin-top: var(--margin);
 }
 .ctr.open {
   margin-top: 2rem;

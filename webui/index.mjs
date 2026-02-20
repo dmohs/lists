@@ -1,4 +1,5 @@
 import {tfetch} from './api.mjs';
+import {dqsels3, eqsels3} from './domselection.mjs';
 import * as eh from './error-handling.mjs';
 import * as ch from './challenge.mjs';
 import * as c from './common.mjs';
@@ -167,80 +168,94 @@ const rememberNavs = () => {
   }));
 };
 
-const addSignInListeners = () => {
-  dqsels(['#title-bar .ctr.user-status', '.dialog.sign-in', '.dialog.sign-out'])
-    .map(([us, dialogSignIn, dialogSignOut]) => {
-      tfetch('/api/session').fork(
-        r => null, // No session.
-        r => us.classList.add('signed-in')
-      );
-      eqsels(dialogSignIn, ['input.username','input.password'
-                            ,'button.cancel','button.sign-in', '.ctr.error'])
-        .map(([inputUsername,inputPassword,btnCancel,btnSignIn,ctrError]) => {
-          const maybeToggleSignInButton = () => {
-            btnSignIn.disabled = inputUsername.value.trim() === ''
-              || inputPassword.value === '';
-            ctrError.classList.remove('show');
-          };
-          eqsels(us, ['.signed-out','.signed-in']).map(([signedOut,signedIn]) => {
-            signedOut.addEventListener('click', e => {
-              document.body.classList.add('signing-in');
-              maybeToggleSignInButton();
-              inputUsername.focus();
-            });
-            signedIn.addEventListener('click', e => {
-              document.body.classList.add('signing-out');
-            });
-          });
-          btnCancel.addEventListener('click', e =>
-            document.body.classList.remove('signing-in'));
-          btnSignIn.addEventListener('click', e => {
-            const username = inputUsername.value.trim();
-            const password = inputPassword.value;
-            tfetch(`/api/usernames/${username}/sessions`, {
-              method: 'POST', credentials: 'include', body: JSON.stringify({password})
-            }).fork(
-              r => {
-                ctrError.textContent = r.bodyText;
-                ctrError.classList.add('show');
-              },
-              r => {
-                document.body.classList.remove('signing-in');
-                us.classList.add('signed-in');
-              });
-          });
-          inputUsername.addEventListener('input', e => maybeToggleSignInButton());
-          inputPassword.addEventListener('input', e => maybeToggleSignInButton());
-        });
-      eqsels(dialogSignOut, ['button.save-lists','button.close','button.sign-out'])
-        .map(([btnSaveLists,btnClose,btnSignOut]) => {
-          btnSaveLists.addEventListener('click', e => {
-            c.lsGetListIds().then(ids =>
-              tfetch('/api/session/lists', {
-                method: 'POST',
-                credentials: 'include',
-                body: JSON.stringify(ids)
-              }).chainFromP(r => r.json())
-                .map(c.lsPutListIds())
-                .fquiet());
-          });
-          btnClose.addEventListener('click', e => {
-            document.body.classList.remove('signing-out');
-          });
-          btnSignOut.addEventListener('click', e => {
-            tfetch('/api/session', {
-              method: 'DELETE',
-              credentials: 'include'
-            }).fork(
-              console.error,
-              r => {
-                document.body.classList.remove('signing-out');
-                us.classList.remove('signed-in');
-              }
-            );
-          });
+const addSignInListeners = userStatus => {
+  dqsels3([
+    [userStatus, '.signed-out', '.signed-in'],
+    ['.dialog.sign-in',
+     'input.username', 'input.password',
+     'button.cancel', 'button.sign-in', '.ctr.error'
+    ]
+  ], ([
+    [_, signedOut, signedIn],
+    [dialogSignIn,
+     inputUsername, inputPassword,
+     btnCancel, btnSignIn, ctrError
+    ]
+  ]) => {
+    const maybeToggleSignInButton = () => {
+      btnSignIn.disabled = inputUsername.value.trim() === ''
+        || inputPassword.value === '';
+      ctrError.classList.remove('show');
+    };
+
+    signedOut.addEventListener('click', e => {
+      document.body.classList.add('signing-in');
+      maybeToggleSignInButton();
+      inputUsername.focus();
+    });
+    signedIn.addEventListener('click', e => {
+      document.body.classList.add('signing-out');
+    });
+
+    btnCancel.addEventListener('click', e =>
+      document.body.classList.remove('signing-in'));
+    btnSignIn.addEventListener('click', e => {
+      const username = inputUsername.value.trim();
+      const password = inputPassword.value;
+      tfetch(`/api/usernames/${username}/sessions`, {
+        method: 'POST', credentials: 'include', body: JSON.stringify({password})
+      }).fork(
+        r => {
+          ctrError.textContent = r.bodyText;
+          ctrError.classList.add('show');
+        },
+        r => {
+          document.body.classList.remove('signing-in');
+          userStatus.classList.add('signed-in');
         });
     });
+    inputUsername.addEventListener('input', e => maybeToggleSignInButton());
+    inputPassword.addEventListener('input', e => maybeToggleSignInButton());
+  });
+};
+
+const addSignOutListeners = userStatus => {
+  dqsels3([
+    ['.dialog.sign-out', 'button.save-lists', 'button.close', 'button.sign-out']
+  ], ([
+    [dialogSignOut, btnSaveLists, btnClose, btnSignOut]
+  ]) => {
+    btnSaveLists.addEventListener('click', e => {
+      c.lsGetListIds().then(ids =>
+        tfetch('/api/session/lists', {
+          method: 'POST',
+          credentials: 'include',
+          body: JSON.stringify(ids)
+        }).chainFromP(r => r.json())
+          .map(c.lsPutListIds())
+          .fquiet());
+    });
+    btnClose.addEventListener('click', e => {
+      document.body.classList.remove('signing-out');
+    });
+    btnSignOut.addEventListener('click', e => {
+      tfetch('/api/session', {
+        method: 'DELETE',
+        credentials: 'include'
+      }).fork(
+        console.error,
+        r => {
+          document.body.classList.remove('signing-out');
+          userStatus.classList.remove('signed-in');
+        }
+      );
+    });
+  });
+};
+
+const addSignInOutListeners = userStatus => {
+  addSignInListeners(userStatus);
+  addSignOutListeners(userStatus);
 };
 
 const main = () => {
@@ -260,7 +275,14 @@ const main = () => {
   addCreateListener();
   configureAdvancedPanel();
   rememberNavs();
-  addSignInListeners();
+
+  dqsels3(['#title-bar .ctr.user-status'], ([us]) => {
+    tfetch('/api/session').fork(
+      r => null, // No session.
+      r => us.classList.add('signed-in')
+    );
+    addSignInOutListeners(us);
+  });
 
   // Taking this out for now. Names should just come from local storage.
   // Visiting the list will set local storage.
