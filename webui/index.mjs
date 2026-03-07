@@ -86,15 +86,17 @@ const openListOrError = input => {
 const qss = (sctr, schildren) => new Promise((res, rej) =>
   qs(sctr).then(ctr => res(ctr, schildren.map(sc => eqs(sc)(ctr)))));
 
-const isEnterKeydown = e => e.keyCode === 13;
-const withEnterKeydown = f => e => isEnterKeydown(e) ? f(e) : null;
+const isEnterKeyCode = e => e.keyCode === 13;
+const withEnterKeyCode = f => e => isEnterKeyCode(e) ? f(e) : null;
+const isEscKeyCode = e => e.keyCode === 27;
+const withEscKeyCode = f => e => isEscKeyCode(e) ? f(e) : null;
 
 const configureOpenList = () => {
   qs('.ctr.open').then(ctr =>
     eqsels(ctr, ['.input input', '.input button', '.help'])
       .map(([input, btn, help]) => {
         btn.addEventListener('click', e => openListOrError(input));
-        input.addEventListener('keydown', withEnterKeydown(e => openListOrError(input)));
+        input.addEventListener('keydown', withEnterKeyCode(e => openListOrError(input)));
         eqsels(help, ['.formatted-input', '.check-digit-message']).map(([fi, cdm]) => {
             const updateFormattedInput = () => {
               fi.textContent = formatListId(input.value);
@@ -170,13 +172,13 @@ const rememberNavs = () => {
 
 const addSignInListeners = userStatus => {
   dqsels3([
-    [userStatus, '.signed-out', '.signed-in'],
+    [userStatus, '.signed-out'],
     ['.dialog.sign-in',
      'input.username', 'input.password',
      'button.cancel', 'button.sign-in', '.ctr.error'
     ]
   ], ([
-    [_, signedOut, signedIn],
+    [_, signedOut],
     [dialogSignIn,
      inputUsername, inputPassword,
      btnCancel, btnSignIn, ctrError
@@ -187,44 +189,54 @@ const addSignInListeners = userStatus => {
         || inputPassword.value === '';
       ctrError.classList.remove('show');
     };
-
-    signedOut.addEventListener('click', e => {
-      document.body.classList.add('signing-in');
-      maybeToggleSignInButton();
-      inputUsername.focus();
-    });
-    signedIn.addEventListener('click', e => {
-      document.body.classList.add('signing-out');
-    });
-
-    btnCancel.addEventListener('click', e =>
-      document.body.classList.remove('signing-in'));
-    btnSignIn.addEventListener('click', e => {
+    const submitIfValid = () => {
+      if (btnSignIn.disabled) { return; }
+      btnSignIn.disabled = true;
       const username = inputUsername.value.trim();
       const password = inputPassword.value;
       tfetch(`/api/usernames/${username}/sessions`, {
         method: 'POST', credentials: 'include', body: JSON.stringify({password})
       }).fork(
         r => {
+          btnSignIn.disabled = false;
           ctrError.textContent = r.bodyText;
           ctrError.classList.add('show');
         },
         r => {
+          btnSignIn.disabled = false;
           document.body.classList.remove('signing-in');
           userStatus.classList.add('signed-in');
         });
+    };
+
+    signedOut.addEventListener('click', e => {
+      document.body.classList.add('signing-in');
+      maybeToggleSignInButton();
+      inputUsername.focus();
     });
+
+    btnCancel.addEventListener('click', e =>
+      document.body.classList.remove('signing-in'));
+    btnSignIn.addEventListener('click', e => submitIfValid());
     inputUsername.addEventListener('input', e => maybeToggleSignInButton());
     inputPassword.addEventListener('input', e => maybeToggleSignInButton());
+    inputUsername.addEventListener('keyup', withEnterKeyCode(e => submitIfValid()));
+    inputPassword.addEventListener('keyup', withEnterKeyCode(e => submitIfValid()));
   });
 };
 
 const addSignOutListeners = userStatus => {
   dqsels3([
+    [userStatus, '.signed-in'],
     ['.dialog.sign-out', 'button.save-lists', 'button.close', 'button.sign-out']
   ], ([
+    [_, signedIn],
     [dialogSignOut, btnSaveLists, btnClose, btnSignOut]
   ]) => {
+    signedIn.addEventListener('click', e => {
+      document.body.classList.add('signing-out');
+    });
+
     btnSaveLists.addEventListener('click', e => {
       c.lsGetListIds().then(ids =>
         tfetch('/api/session/lists', {
@@ -283,6 +295,10 @@ const main = () => {
     );
     addSignInOutListeners(us);
   });
+  window.addEventListener('keydown', withEscKeyCode(e => {
+    document.body.classList.remove('signing-in');
+    document.body.classList.remove('signing-out');
+  }));
 
   // Taking this out for now. Names should just come from local storage.
   // Visiting the list will set local storage.
